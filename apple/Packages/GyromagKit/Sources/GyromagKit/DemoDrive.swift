@@ -75,6 +75,36 @@ public struct DemoDrive: Sendable {
         sin(x) * 0.6 + sin(x * 2.7) * 0.4
     }
 
+    /// Where the scripted car is: metres east and north of a corner of Cupertino, and its
+    /// heading, turned by each bend as a real car would at that speed.
+    public struct Car: Sendable {
+        public var east = 0.0
+        public var north = 0.0
+        public var heading = 20.0
+        public static let origin = (latitude: 37.3349, longitude: -122.0090)
+
+        public init() {}
+
+        public mutating func advance(speed: Double, lateralG: Double, dt: Double) {
+            guard speed > 0.5 else { return }
+            heading += lateralG * SpeedFuser.g / max(speed, 3) * dt * 180 / .pi
+            east += speed * dt * sin(heading * .pi / 180)
+            north += speed * dt * cos(heading * .pi / 180)
+        }
+
+        /// The fix the phone would give here.
+        public func fix(at t: Double, speed: Double) -> LocationFix {
+            LocationFix(
+                t: t,
+                speed: speed + DemoDrive.wobble(t * 3) * 0.15,
+                accuracy: 0.8,
+                latitude: Self.origin.latitude + north / Route.metresPerDegree,
+                longitude: Self.origin.longitude + east / (Route.metresPerDegree * cos(Self.origin.latitude * .pi / 180)),
+                course: speed > 0.5 ? (heading + 360).truncatingRemainder(dividingBy: 360) : nil
+            )
+        }
+    }
+
     /// Runs the whole script once through an engine, in clock time from `start`, with a fix a
     /// second. Returns the moment it ended.
     @discardableResult
@@ -82,15 +112,17 @@ public struct DemoDrive: Sendable {
         var speed = 0.0
         var t = start
         var nextFix = start
+        var car = Car()
         let dt = 1 / rate
         let total = seconds ?? duration * Double(cycles)
         var elapsed = 0.0
         while elapsed < total {
             let p = pull(at: elapsed)
             speed = max(0, speed + p.lon * SpeedFuser.g * dt)
+            car.advance(speed: speed, lateralG: p.lat, dt: dt)
             engine.motion(sample(at: t, lon: p.lon, lat: p.lat, speed: speed))
             if t >= nextFix {
-                engine.location(LocationFix(t: t, speed: speed + Self.wobble(t * 3) * 0.15, accuracy: 0.8))
+                engine.location(car.fix(at: t, speed: speed))
                 nextFix += 1
             }
             t += dt

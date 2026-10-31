@@ -57,6 +57,10 @@ public enum Words {
     public static let units = "Units"
     public static let haptics = "Haptics"
     public static let hapticsWhat = "A tap as drives start and stop."
+    public static let meter = "Meter"
+    public static let meterWhat = "All drawn here. Nothing is downloaded."
+    public static let route = "Route"
+    public static let headingUnknown = "Drive to find north"
     public static func deviceUses(_ unit: SpeedUnit) -> String { "Your iPhone uses \(unit.label)." }
 
     // Failure.
@@ -72,5 +76,6 @@ public enum Words {
         introWatchNote, drives, noDrives, noDrivesNote, staysOnPhone, topSpeed, braking, notReached,
         forwardUnsure, forwardUnsureNote, speedUnsure, speedUnsureNote, deleteDrive, deleteNote, settings,
         units, haptics, hapticsWhat, deviceUses(.kilometresPerHour), noSensors, noSensorsNote, demo,
-    ]
+        meter, meterWhat, route, headingUnknown,
+    ] + MeterLook.allCases.map(\.title)
 }

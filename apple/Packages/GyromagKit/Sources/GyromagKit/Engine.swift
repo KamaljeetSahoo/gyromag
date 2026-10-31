@@ -26,13 +26,16 @@ public struct LocationFix: Equatable, Sendable {
     public var accuracy: Double
     public var latitude: Double?
     public var longitude: Double?
+    /// Degrees clockwise from true north, when the fix carried one.
+    public var course: Double?
 
-    public init(t: Double, speed: Double, accuracy: Double, latitude: Double? = nil, longitude: Double? = nil) {
+    public init(t: Double, speed: Double, accuracy: Double, latitude: Double? = nil, longitude: Double? = nil, course: Double? = nil) {
         self.t = t
         self.speed = speed
         self.accuracy = accuracy
         self.latitude = latitude
         self.longitude = longitude
+        self.course = course
     }
 }
 
@@ -62,6 +65,11 @@ public struct Reading: Equatable, Sendable {
     public var latestMarks: [Mark] = []
     /// Whether any motion has arrived yet.
     public var live = false
+    /// Which way the car points, degrees clockwise from north: the GPS course while moving,
+    /// held while still; nil until the car has moved.
+    public var heading: Double?
+    /// Where the car has been lately, one point a fix, the last ten minutes.
+    public var route: [PathPoint] = []
 
     public init() {}
 }
@@ -90,6 +98,10 @@ public final class DriveEngine: @unchecked Sendable {
     private var peakHorizontal: Double = 0
     private var launchMarksSeen = 0
     private var brakeMarksSeen = 0
+    private var routeBuffer: [PathPoint] = []
+
+    /// Fixes the live route keeps: ten minutes at one a second.
+    public static let routeLength = 600
 
     /// Spinning faster than this is a hand, not a car (rad/s).
     public static let handSpin = 1.8
@@ -185,6 +197,12 @@ public final class DriveEngine: @unchecked Sendable {
         lastFix = f
         fuser.fix(speed: f.speed, accuracy: f.accuracy, at: f.t)
         recorder?.fix(f)
+        if let course = f.course, course >= 0, f.speed > 1.5 { state.heading = course }
+        if let latitude = f.latitude, let longitude = f.longitude {
+            routeBuffer.append(PathPoint(t: f.t, latitude: latitude, longitude: longitude, speed: max(0, f.speed)))
+            if routeBuffer.count > Self.routeLength { routeBuffer.removeFirst(routeBuffer.count - Self.routeLength) }
+            state.route = routeBuffer
+        }
     }
 
     // MARK: - The person

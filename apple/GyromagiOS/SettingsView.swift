@@ -10,6 +10,9 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var app
     @AppStorage(UnitChoice.key) private var unitsRaw = UnitChoice.device.rawValue
     @AppStorage(HapticsChoice.key) private var hapticsRaw = HapticsChoice.on.rawValue
+    @AppStorage(MeterLook.key) private var lookRaw = MeterLook.dot.rawValue
+
+    private var look: MeterLook { MeterLook(rawValue: lookRaw) ?? .dot }
 
     private var choice: UnitChoice { UnitChoice(rawValue: unitsRaw) ?? .device }
 
@@ -27,6 +30,16 @@ struct SettingsView: View {
                     Text(Words.settings)
                         .displayTitle()
                         .riseIn()
+                    VStack(alignment: .leading, spacing: 8) {
+                        SettingRow(title: Words.meter) { size in
+                            LookPictogram(look: look, size: size)
+                        } control: {
+                            lookMenu
+                        }
+                        .card(radius: 20)
+                        SettingFooter(Words.meterWhat)
+                    }
+                    .riseIn(delay: 0.03)
                     VStack(alignment: .leading, spacing: 8) {
                         SettingRow(title: Words.units) { size in
                             SpeedoPictogram(unit: choice.resolved(), size: size)
@@ -62,7 +75,32 @@ struct SettingsView: View {
         .safeAreaBar(edge: .top) { CloseBar(action: onClose) }
         .background(Ink.background)
         .sensoryFeedback(Feel.choice, trigger: unitsRaw)
+        .sensoryFeedback(Feel.choice, trigger: lookRaw)
         .sensoryFeedback(trigger: hapticsRaw) { _, now in now == HapticsChoice.on.rawValue ? Feel.switchedOn : nil }
+    }
+
+    private var lookMenu: some View {
+        Menu {
+            Picker(Words.meter, selection: $lookRaw) {
+                ForEach(MeterLook.allCases, id: \.rawValue) { look in
+                    Text(look.title).tag(look.rawValue)
+                }
+            }
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(look.title)
+                    .font(.body)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.footnote.weight(.semibold))
+                    .accessibilityHidden(true)
+            }
+            .foregroundStyle(Ink.secondary)
+            .contentShape(.rect)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(Words.meter))
+        .accessibilityValue(Text(look.title))
     }
 
     /// The chosen unit with the system's chevrons, the three choices ticked under it when tapped.

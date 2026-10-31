@@ -42,8 +42,20 @@ swift test --package-path apple/Packages/GyromagKit
   100–0 km/h or 60–0 mph stopping distance, all interpolated between 50 Hz samples. A launch only
   counts from a true standstill.
 
+## The meter's looks
+
+Settings › Meter picks how the ring is drawn, all on the phone, nothing downloaded:
+
+- **Dot**: the dot alone.
+- **Trace**: the drive's readings gather under the dot, the way the result draws them.
+- **Compass**: a rose around the ring turns with the car, from the GPS course.
+- **Route**: the road just driven runs under the ring, heading-up, the car at the centre.
+
+A drive's result draws its route too, north-up, from where it began to where it ended.
+
 ## Seeing every screen on the Simulator
 
 The Simulator has no sensors, so it runs a scripted drive, labelled Demo. Each screen is reachable
 by a launch argument: `-GyromagDemo live|driving|result|drives|settings|intro|nolocation|nomotion`,
-with `-GyromagUnits device|kilometres|miles`, `-GyromagHaptics on|off`, `-GyromagIntroSeen NO`.
+with `-GyromagLook dot|trace|compass|route`, `-GyromagUnits device|kilometres|miles`,
+`-GyromagHaptics on|off`, `-GyromagIntroSeen NO`.

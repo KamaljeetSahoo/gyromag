@@ -90,6 +90,30 @@ public enum UnitChoice: String, CaseIterable, Sendable {
     }
 }
 
+/// How the meter is drawn: the dot alone, the drive's trace gathering under it, a compass rose
+/// turning with the car, or the road just driven under the ring. Kept under `key`.
+public enum MeterLook: String, CaseIterable, Sendable {
+    case dot
+    case trace
+    case compass
+    case route
+
+    public static let key = "GyromagLook"
+
+    public var title: String {
+        switch self {
+        case .dot: return "Dot"
+        case .trace: return "Trace"
+        case .compass: return "Compass"
+        case .route: return "Route"
+        }
+    }
+
+    public static func stored(in defaults: UserDefaults = .standard) -> MeterLook {
+        defaults.string(forKey: key).flatMap(MeterLook.init(rawValue:)) ?? .dot
+    }
+}
+
 /// Whether taps play. Kept in UserDefaults under `key`; asked on every play.
 public enum HapticsChoice: String, CaseIterable, Sendable {
     case on

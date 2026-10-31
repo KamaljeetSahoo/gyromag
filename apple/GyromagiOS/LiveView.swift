@@ -7,6 +7,7 @@ struct LiveView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dynamicTypeSize) private var typeSize
     private var units = Units()
+    private var look = Look()
 
     var body: some View {
         let r = app.reading
@@ -23,7 +24,8 @@ struct LiveView: View {
 
             Spacer(minLength: 8)
 
-            GBall(g: r.g, peak: r.peak, trail: app.trail, found: r.forward == .found)
+            GBall(g: r.g, peak: r.peak, trail: app.trail, found: r.forward == .found,
+                  look: look.look, trace: app.trace, heading: r.heading == nil ? nil : app.headingShown, route: r.route)
                 .frame(maxWidth: 340, maxHeight: 340)
                 .padding(.horizontal, 28)
                 .overlay(alignment: .bottomTrailing) {

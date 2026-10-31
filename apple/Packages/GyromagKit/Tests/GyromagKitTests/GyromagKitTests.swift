@@ -77,6 +77,8 @@ final class EngineTests: XCTestCase {
         XCTAssertNotNil(stop)
         XCTAssertEqual(stop?.metres ?? 0, 44, accuracy: 12)
         XCTAssertNotNil(drive.stats.mark(.brakeToStop, target: Targets.mph60))
+        XCTAssertEqual(drive.path.count, Int(demo.duration), accuracy: 7, "one a second, less the fixes dropped standing still")
+        XCTAssertGreaterThan(Route.local(drive.path).last?.y ?? 0, 200, "the car drove north-ish for a few hundred metres")
         XCTAssertEqual(engine.reading.latestMarks.count, 2)
     }
 
@@ -89,6 +91,20 @@ final class EngineTests: XCTestCase {
         XCTAssertEqual(reading.g.longitudinal, 0.3, accuracy: 0.05)
         XCTAssertFalse(reading.atRest)
         XCTAssertTrue(reading.speedKnown)
+    }
+
+    func testHeadingAndRouteFollowTheFixes() {
+        let engine = DriveEngine()
+        engine.location(LocationFix(t: 0, speed: 0, accuracy: 1, latitude: 51.5, longitude: -0.1, course: 90))
+        XCTAssertNil(engine.reading.heading, "standing still, the course means nothing")
+        engine.location(LocationFix(t: 1, speed: 10, accuracy: 1, latitude: 51.5, longitude: -0.0999, course: 92))
+        XCTAssertEqual(engine.reading.heading ?? 0, 92, accuracy: 0.01)
+        XCTAssertEqual(engine.reading.route.count, 2)
+        let local = Route.local(engine.reading.route)
+        XCTAssertEqual(local[1].x, 6.9, accuracy: 0.2)
+        XCTAssertEqual(Route.turn(from: 350, to: 10), 20, accuracy: 0.001)
+        XCTAssertEqual(Route.turn(from: 10, to: 350), -20, accuracy: 0.001)
+        XCTAssertEqual(MeterLook.stored(in: UserDefaults(suiteName: "gyromag-test-\(UUID())")!), .dot)
     }
 
     func testNoDriveWithoutStart() {

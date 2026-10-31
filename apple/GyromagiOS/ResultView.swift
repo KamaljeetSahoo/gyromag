@@ -60,6 +60,18 @@ struct ResultView: View {
                     figures(stats)
                         .riseIn(delay: 0.08)
 
+                    if drive.path.count >= 2 {
+                        VStack(alignment: .leading, spacing: 10) {
+                            SectionHeader(Words.route)
+                            RouteDrawing(path: drive.path, lineWidth: 2.5)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 240)
+                                .padding(18)
+                                .card()
+                        }
+                        .riseIn(delay: 0.1)
+                    }
+
                     if !stats.forwardConfirmed {
                         Banner(title: Words.forwardUnsure, note: Words.forwardUnsureNote) { TwoWaysPictogram() }
                             .riseIn(delay: 0.12)

@@ -87,6 +87,13 @@ struct SettingFooter: View {
     }
 }
 
+/// The meter's look, as read by the meter and its tile in Settings.
+struct Look: DynamicProperty {
+    @AppStorage(MeterLook.key) private var raw = MeterLook.dot.rawValue
+
+    var look: MeterLook { MeterLook(rawValue: raw) ?? .dot }
+}
+
 /// The units setting, as read by every view that shows a speed: a change in Settings redraws
 /// them at once.
 struct Units: DynamicProperty {

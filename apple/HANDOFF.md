@@ -19,6 +19,13 @@ element with a spoken value) but were not run with VoiceOver on.
   wobble is what the 0.15 s smoother is for;
 - how 0–100 compares with a timing box; the fused speed should land within a quarter second.
 
+**Same day, later: the meter's looks and the route.** Settings › Meter: Dot, Trace, Compass,
+Route (`MeterLook`). Heading is the GPS course while moving, held while still, unwrapped in the
+model so a turn through north never spins the rose the long way. The live route is the last ten
+minutes of fixes, scaled to the last minute and a half. A drive keeps its route (`Drive.path`, one
+point a fix; older files read back with none) and its result draws it. No map tiles anywhere, by
+choice: offline, grey, and nothing to download.
+
 **Decisions.** Launch straight into the meter (Measure's shape), not a Home screen. The result's
 three figures are on the main UI because they are the result, as a length is in Measure; the rest
 is under Technical details. No haptic lands during a drive. Portrait only for now.

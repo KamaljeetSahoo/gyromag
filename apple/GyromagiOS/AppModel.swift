@@ -9,12 +9,13 @@ struct Coach: Equatable {
     let symbol: String
     let text: String
 
-    static func line(for r: Reading, locationDenied: Bool) -> Coach? {
+    static func line(for r: Reading, locationDenied: Bool, look: MeterLook) -> Coach? {
         if r.mountMoving { return Coach(symbol: "hand.raised", text: Words.keepOnMount) }
         // Refused, the banner under the speed says so and how to allow it; nothing else is true.
         if locationDenied { return nil }
         if r.forward == .guess { return Coach(symbol: "car", text: r.atRest ? Words.driveOff : Words.findingForward) }
         if !r.speedKnown { return Coach(symbol: "location", text: Words.lookingForGPS) }
+        if (look == .compass || look == .route), r.heading == nil { return Coach(symbol: "location.north.line", text: Words.headingUnknown) }
         return nil
     }
 }
@@ -26,6 +27,11 @@ final class AppModel {
     var reading = Reading()
     /// The dot's last two seconds, (lateral, longitudinal), for its trail.
     var trail: [CGPoint] = []
+    /// Every reading of the drive (or the last half minute), for the Trace look.
+    var trace: [CGPoint] = []
+    /// The heading as drawn: unwrapped, so a turn through north never spins the long way.
+    var headingShown: Double = 0
+    private var lastHeading: Double?
     var drives: [Drive] = []
     /// A drive just finished, shown full screen.
     var result: Drive?
@@ -107,9 +113,15 @@ final class AppModel {
         reading = r
         trail.append(CGPoint(x: r.g.lateral, y: r.g.longitudinal))
         if trail.count > 60 { trail.removeFirst(trail.count - 60) }
+        trace.append(CGPoint(x: r.g.lateral, y: r.g.longitudinal))
+        if !r.recording, trace.count > 900 { trace.removeFirst(trace.count - 900) }
+        if let h = r.heading {
+            if let last = lastHeading { headingShown += Route.turn(from: last, to: h) } else { headingShown = h }
+            lastHeading = h
+        }
 
         let now = Date()
-        let wanted = Coach.line(for: r, locationDenied: locationDenied)
+        let wanted = Coach.line(for: r, locationDenied: locationDenied, look: MeterLook.stored())
         if wanted != coach, now.timeIntervalSince(coachSince) >= 1.5 {
             coach = wanted
             coachSince = now
@@ -128,6 +140,7 @@ final class AppModel {
 
     func startDrive() {
         engine.start(at: ProcessInfo.processInfo.systemUptime)
+        trace = []
         landed = nil
         driveStarts += 1
     }

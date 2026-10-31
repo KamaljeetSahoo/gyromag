@@ -9,6 +9,12 @@ struct GBall: View {
     let peak: CarG
     let trail: [CGPoint]
     let found: Bool
+    var look: MeterLook = .dot
+    /// Every reading so far, for the Trace look.
+    var trace: [CGPoint] = []
+    /// Unwrapped degrees, for the Compass and Route looks; nil before the car has moved.
+    var heading: Double?
+    var route: [PathPoint] = []
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -22,6 +28,33 @@ struct GBall: View {
             let scale = r / Self.edge
             let dot = Self.clamped(lateral: g.lateral, longitudinal: g.longitudinal)
             ZStack {
+                // Under everything: the look's own picture.
+                switch look {
+                case .dot:
+                    EmptyView()
+                case .trace:
+                    Canvas { context, _ in
+                        let step = max(1, trace.count / 2500)
+                        var index = 0
+                        while index < trace.count {
+                            let p = Self.clamped(lateral: trace[index].x, longitudinal: trace[index].y)
+                            let rect = CGRect(x: r + p.x * scale - 1.5, y: r - p.y * scale - 1.5, width: 3, height: 3)
+                            context.fill(Path(ellipseIn: rect), with: .color(Ink.primary.opacity(0.22)))
+                            index += step
+                        }
+                    }
+                    .allowsHitTesting(false)
+                case .compass:
+                    CompassRose()
+                        .rotationEffect(.degrees(-(heading ?? 0)))
+                        .animation(reduceMotion ? nil : .smooth(duration: 0.6), value: heading)
+                        .opacity(heading == nil ? 0.35 : 1)
+                        .animation(.smooth(duration: 0.4), value: heading == nil)
+                case .route:
+                    RouteDrawing(path: route, headingUp: heading ?? 0)
+                        .clipShape(.circle)
+                        .opacity(heading == nil ? 0.5 : 1)
+                }
                 Circle()
                     .stroke(Ink.stroke, lineWidth: 1.5)
                 Circle()
@@ -37,12 +70,14 @@ struct GBall: View {
                     path.addLine(to: CGPoint(x: r + scale * 1.18, y: r))
                 }
                 .stroke(Ink.hairline, style: StrokeStyle(lineWidth: 1, dash: [2, 6]))
-                Text("1 g")
-                    .font(.caption2.weight(.medium))
-                    .foregroundStyle(Ink.tertiary)
-                    .padding(.horizontal, 4)
-                    .background(Ink.background)
-                    .offset(y: -scale)
+                if look != .compass {
+                    Text("1 g")
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(Ink.tertiary)
+                        .padding(.horizontal, 4)
+                        .background(Ink.background)
+                        .offset(y: -scale)
+                }
                 Canvas { context, _ in
                     let count = trail.count
                     for (index, point) in trail.enumerated() {

@@ -84,7 +84,8 @@ final class LiveFeed: NSObject, SensorFeed, CLLocationManagerDelegate {
                 speed: l.speed,
                 accuracy: l.speedAccuracy,
                 latitude: placed ? l.coordinate.latitude : nil,
-                longitude: placed ? l.coordinate.longitude : nil
+                longitude: placed ? l.coordinate.longitude : nil,
+                course: l.course >= 0 ? l.course : nil
             ))
         }
     }
@@ -118,6 +119,7 @@ final class DemoFeed: SensorFeed {
         var elapsed = startAt
         var speed = 0.0
         var nextFix = startAt
+        var car = DemoDrive.Car()
         // Begun mid-script, the speed is what the script would have made by then.
         var warm = 0.0
         while warm < startAt {
@@ -129,9 +131,10 @@ final class DemoFeed: SensorFeed {
             let t = ProcessInfo.processInfo.systemUptime
             let p = demo.pull(at: elapsed)
             speed = max(0, speed + p.lon * SpeedFuser.g * dt)
+            car.advance(speed: speed, lateralG: p.lat, dt: dt)
             engine.motion(demo.sample(at: t, lon: p.lon, lat: p.lat, speed: speed))
             if sendsFixes, elapsed >= nextFix {
-                engine.location(LocationFix(t: t, speed: speed + DemoDrive.wobble(t * 3) * 0.15, accuracy: 0.8))
+                engine.location(car.fix(at: t, speed: speed))
                 nextFix += 1
             }
             elapsed += dt
