@@ -1,0 +1,3 @@
+// Copy this file to Local.xcconfig (same folder; git ignores it) and replace the
+// placeholder with your 10-character Team ID (developer.apple.com → Membership details).
+DEVELOPMENT_TEAM = YOUR_TEAM_ID

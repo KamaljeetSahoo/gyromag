@@ -1,0 +1,183 @@
+import CoreLocation
+import Foundation
+import GyromagKit
+import Observation
+import SwiftUI
+
+/// What the screens say over the meter, when there is something to say.
+struct Coach: Equatable {
+    let symbol: String
+    let text: String
+
+    static func line(for r: Reading, locationDenied: Bool) -> Coach? {
+        if r.mountMoving { return Coach(symbol: "hand.raised", text: Words.keepOnMount) }
+        // Refused, the banner under the speed says so and how to allow it; nothing else is true.
+        if locationDenied { return nil }
+        if r.forward == .guess { return Coach(symbol: "car", text: r.atRest ? Words.driveOff : Words.findingForward) }
+        if !r.speedKnown { return Coach(symbol: "location", text: Words.lookingForGPS) }
+        return nil
+    }
+}
+
+/// The app: the engine's reading thirty times a second, the drives kept, what is up.
+@Observable
+@MainActor
+final class AppModel {
+    var reading = Reading()
+    /// The dot's last two seconds, (lateral, longitudinal), for its trail.
+    var trail: [CGPoint] = []
+    var drives: [Drive] = []
+    /// A drive just finished, shown full screen.
+    var result: Drive?
+    var showingDrives = false
+    var showingSettings = false
+    var showingIntro = false
+    var locationDenied = false
+    var hasSensors = true
+    var isDemo = false
+    /// The one line over the meter, held at least 1.5 s so it never flickers.
+    var coach: Coach?
+    /// The figure that just landed, shown for a few seconds.
+    var landed: String?
+    var driveStarts = 0
+    var driveStops = 0
+    var deletions = 0
+    var flips = 0
+
+    let engine = DriveEngine()
+    let store = DriveStore.inDocuments()
+
+    private var feed: SensorFeed?
+    private var ticker: Timer?
+    private var coachSince: Date = .distantPast
+    private var landedAt: Date = .distantPast
+    private var lastMarks: [Mark] = []
+    @ObservationIgnored private var units = Units()
+
+    init() {
+        drives = store.all()
+    }
+
+    // MARK: - Life
+
+    /// Pick a feed and run. Called once the root view is up.
+    func start() {
+        guard feed == nil else { return }
+        #if targetEnvironment(simulator)
+        let useDemo = true
+        #else
+        let useDemo = Demo.isActive && Demo.screen != "nomotion" && !LiveFeed.hasSensors ? true : Demo.wantsDemoFeed
+        #endif
+        if useDemo {
+            isDemo = true
+            let demo = DemoFeed(engine: engine)
+            feed = demo
+        } else if LiveFeed.hasSensors {
+            let live = LiveFeed(engine: engine)
+            live.onAuthorization = { [weak self] status in
+                self?.locationDenied = status == .denied || status == .restricted
+            }
+            feed = live
+        } else {
+            hasSensors = false
+        }
+        resume()
+        if ticker == nil {
+            ticker = Timer.scheduledTimer(withTimeInterval: 1 / 30, repeats: true) { [weak self] _ in
+                Task { @MainActor in self?.tick() }
+            }
+        }
+    }
+
+    /// Readings flow and the screen stays awake while the app is up.
+    func resume() {
+        feed?.start()
+        UIApplication.shared.isIdleTimerDisabled = true
+    }
+
+    /// In the background, nothing runs unless a drive is being kept.
+    func pause() {
+        UIApplication.shared.isIdleTimerDisabled = false
+        guard !reading.recording else { return }
+        feed?.stop()
+    }
+
+    private func tick() {
+        let r = engine.reading
+        reading = r
+        trail.append(CGPoint(x: r.g.lateral, y: r.g.longitudinal))
+        if trail.count > 60 { trail.removeFirst(trail.count - 60) }
+
+        let now = Date()
+        let wanted = Coach.line(for: r, locationDenied: locationDenied)
+        if wanted != coach, now.timeIntervalSince(coachSince) >= 1.5 {
+            coach = wanted
+            coachSince = now
+        }
+        if r.latestMarks != lastMarks {
+            lastMarks = r.latestMarks
+            if let line = Formatting.line(for: r.latestMarks, units.unit) {
+                landed = line
+                landedAt = now
+            }
+        }
+        if landed != nil, now.timeIntervalSince(landedAt) > 8 { landed = nil }
+    }
+
+    // MARK: - The person
+
+    func startDrive() {
+        engine.start(at: ProcessInfo.processInfo.systemUptime)
+        landed = nil
+        driveStarts += 1
+    }
+
+    func stopDrive() {
+        guard let drive = engine.stop() else { return }
+        try? store.save(drive)
+        drives.insert(drive, at: 0)
+        result = drive
+        driveStops += 1
+    }
+
+    func flipForward() {
+        engine.flipForward()
+        flips += 1
+    }
+
+    func rename(_ drive: Drive, to name: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let index = drives.firstIndex(where: { $0.id == drive.id }) else { return }
+        drives[index].name = trimmed
+        try? store.save(drives[index])
+        if result?.id == drive.id { result = drives[index] }
+    }
+
+    func delete(_ drive: Drive) {
+        store.delete(drive)
+        drives.removeAll { $0.id == drive.id }
+        if result?.id == drive.id { result = nil }
+        deletions += 1
+    }
+
+    /// The drive as CSV in a temporary file, for the share sheet.
+    func csvFile(for drive: Drive) -> URL? {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(Formatting.fileName(drive.name)).csv")
+        do {
+            try DriveStore.csv(drive).write(to: url, atomically: true, encoding: .utf8)
+            return url
+        } catch {
+            return nil
+        }
+    }
+
+    /// The scripted drive without its GPS, for the screen where speed was refused.
+    func demoWithoutFixes() {
+        guard let demo = feed as? DemoFeed else { return }
+        demo.sendsFixes = false
+        demo.start()
+    }
+
+    /// The row in Settings' Technical details: how many drives, and where.
+    var driveFolderName: String { store.folder.lastPathComponent }
+}

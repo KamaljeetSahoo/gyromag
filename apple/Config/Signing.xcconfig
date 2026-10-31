@@ -1,0 +1,6 @@
+// Signing. Committed, and holds no secrets.
+//
+// Your Team ID lives in Local.xcconfig next to this file, which git ignores:
+//   cp apple/Config/Local.xcconfig.example apple/Config/Local.xcconfig
+// The `?` makes the include optional, so a fresh clone builds for the Simulator without it.
+#include? "Local.xcconfig"
