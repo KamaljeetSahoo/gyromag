@@ -125,6 +125,15 @@ struct LiveView: View {
                         .padding(.trailing, 4)
                 }
             }
+            // Flip forward lives in the ring's empty corner, fading in place while forward is
+            // still a guess: it moves nothing else.
+            .overlay(alignment: .bottomLeading) {
+                if r.forward == .guess, !r.mountMoving {
+                    GlassPill(title: Words.flip, symbol: "arrow.up.arrow.down") { app.flipForward() }
+                        .transition(.opacity)
+                }
+            }
+            .animation(.smooth(duration: 0.3), value: r.forward == .guess && !r.mountMoving)
     }
 
     private var gLine: some View {
@@ -136,16 +145,13 @@ struct LiveView: View {
             .accessibilityHidden(true)
     }
 
-    @ViewBuilder private var buttons: some View {
+    /// The one thing to press. Nothing else ever sits with it, so it never moves.
+    private var buttons: some View {
         let r = app.reading
-        PrimaryButton(title: r.recording ? Words.stop : Words.startDrive) {
+        return PrimaryButton(title: r.recording ? Words.stop : Words.startDrive) {
             if r.recording { app.stopDrive() } else { app.startDrive() }
         }
         .animation(.smooth(duration: 0.25), value: r.recording)
-        if r.forward == .guess, !r.mountMoving {
-            QuietButton(title: Words.flip) { app.flipForward() }
-                .transition(.opacity)
-        }
     }
 
     /// The speed, big. Dimmed while no fix stands behind it; a dash when none ever has.
