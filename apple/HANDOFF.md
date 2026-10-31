@@ -26,6 +26,15 @@ minutes of fixes, scaled to the last minute and a half. A drive keeps its route 
 point a fix; older files read back with none) and its result draws it. No map tiles anywhere, by
 choice: offline, grey, and nothing to download.
 
+**Walked end to end on the Simulator (2026-11-01, later).** First launch's intro, Start → Stop →
+result, rename, share (the CSV carries the new name), Done, the drives list, a drive pushed from
+it (the sheet grows to full height), delete with its confirmation back to the empty list, Settings
+› Meter and Units applying live behind the sheet, the ? sheet, and leaving for the Home screen and
+coming back (the feed resumes, settings hold). Three things found and fixed on the way: the road
+pictogram's dot sat outside its tile, the share sheet kept the old name after a rename, and the
+drives sheet stayed half-height with a drive open. Installed and running on the owner's iPhone
+16 Pro Max; a real drive is still to come.
+
 **Decisions.** Launch straight into the meter (Measure's shape), not a Home screen. The result's
 three figures are on the main UI because they are the result, as a length is in Measure; the rest
 is under Technical details. No haptic lands during a drive. Portrait only for now.

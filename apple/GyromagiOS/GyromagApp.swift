@@ -31,7 +31,6 @@ struct RootView: View {
         }
         .sheet(isPresented: $app.showingDrives) {
             DrivesView(onClose: { app.showingDrives = false })
-                .presentationDetents([.medium, .large])
                 .presentationBackground(Ink.background)
         }
         .sheet(isPresented: $app.showingSettings) {

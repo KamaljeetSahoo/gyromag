@@ -7,6 +7,8 @@ struct DrivesView: View {
 
     @Environment(AppModel.self) private var app
     @State private var path: [Drive] = []
+    /// Half way up for the list; the whole screen once a drive is open.
+    @State private var detent: PresentationDetent = .medium
     private var units = Units()
 
     var body: some View {
@@ -26,6 +28,10 @@ struct DrivesView: View {
             }
         }
         .tint(Ink.primary)
+        .presentationDetents([.medium, .large], selection: $detent)
+        .onChange(of: path.isEmpty) { _, empty in
+            if !empty { detent = .large }
+        }
     }
 
     private var list: some View {

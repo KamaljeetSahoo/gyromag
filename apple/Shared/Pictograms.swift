@@ -112,10 +112,11 @@ struct RoadPictogram: View {
                     path.addLine(to: CGPoint(x: 42 * unit, y: 16 * unit))
                 }
                 .stroke(Ink.guide, style: StrokeStyle(lineWidth: unit, dash: [3 * unit, 4 * unit]))
+                // Offsets run from the middle: from near the foot of the road (y 68) to its far end (y 20).
                 Circle()
                     .fill(Ink.primary)
                     .frame(width: (10 - 5 * t) * unit, height: (10 - 5 * t) * unit)
-                    .offset(y: (66 - 46 * t) * unit)
+                    .offset(y: (26 - 48 * t) * unit)
                     .opacity(t > 0.85 ? (1 - t) / 0.15 : 1)
             }
             .frame(width: size, height: size)

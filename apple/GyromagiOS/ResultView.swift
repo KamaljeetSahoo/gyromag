@@ -142,7 +142,8 @@ struct ResultView: View {
             Text(Words.deleteNote)
         }
         .sensoryFeedback(Feel.aside, trigger: app.deletions)
-        .task { csv = app.csvFile(for: drive) }
+        // Written again after a rename, so the share sheet carries the new name.
+        .task(id: drive.name) { csv = app.csvFile(for: drive) }
     }
 
     /// Top speed, the launch everyone quotes, the hardest stop.
