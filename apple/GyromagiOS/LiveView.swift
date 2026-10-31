@@ -26,15 +26,15 @@ struct LiveView: View {
                         gLine
                     }
                     VStack(spacing: 12) {
+                        flipSlot
+                        Spacer(minLength: 0)
                         if prefs.advanced {
                             TileGrid()
-                                .frame(maxHeight: .infinity)
+                                .frame(maxHeight: 220)
                         } else {
-                            Spacer(minLength: 0)
                             speed
                             status
                                 .frame(minHeight: 32)
-                            Spacer(minLength: 0)
                         }
                         buttons
                     }
@@ -52,6 +52,8 @@ struct LiveView: View {
                         .padding(.horizontal, 28)
                     gLine
                         .padding(.top, 8)
+                    flipSlot
+                        .padding(.top, 6)
                     Spacer(minLength: 8)
                     if prefs.advanced {
                         TileGrid()
@@ -125,15 +127,21 @@ struct LiveView: View {
                         .padding(.trailing, 4)
                 }
             }
-            // Flip forward lives in the ring's empty corner, fading in place while forward is
-            // still a guess: it moves nothing else.
-            .overlay(alignment: .bottomLeading) {
-                if r.forward == .guess, !r.mountMoving {
-                    GlassPill(title: Words.flip, symbol: "arrow.up.arrow.down") { app.flipForward() }
-                        .transition(.opacity)
-                }
+    }
+
+    /// A slot of fixed height between the ring and the rest, where Flip forward fades in while
+    /// forward is still a guess. Empty, it keeps its space, so nothing below ever moves.
+    private var flipSlot: some View {
+        let r = app.reading
+        let wanted = r.forward == .guess && !r.mountMoving
+        return ZStack {
+            if wanted {
+                GlassPill(title: Words.flip, symbol: "arrow.up.arrow.down") { app.flipForward() }
+                    .transition(.opacity)
             }
-            .animation(.smooth(duration: 0.3), value: r.forward == .guess && !r.mountMoving)
+        }
+        .frame(height: 48)
+        .animation(.smooth(duration: 0.3), value: wanted)
     }
 
     private var gLine: some View {
