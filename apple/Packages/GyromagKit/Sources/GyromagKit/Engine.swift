@@ -65,8 +65,10 @@ public struct Reading: Equatable, Sendable {
     public var latestMarks: [Mark] = []
     /// Whether any motion has arrived yet.
     public var live = false
-    /// Which way the car points, degrees clockwise from north: the GPS course while moving,
-    /// held while still; nil until the car has moved.
+    /// Which way the car points, degrees clockwise from north. The compass (magnetometer) the
+    /// moment it speaks, so the rose turns in the hand; corrected by the GPS course while
+    /// driving, since a car bends the compass. Without a compass, the course alone, held while
+    /// still. Nil until either has spoken.
     public var heading: Double?
     /// Where the car has been lately, one point a fix, the last ten minutes.
     public var route: [PathPoint] = []
@@ -99,6 +101,10 @@ public final class DriveEngine: @unchecked Sendable {
     private var launchMarksSeen = 0
     private var brakeMarksSeen = 0
     private var routeBuffer: [PathPoint] = []
+    private var compass: Double?
+    /// Degrees to add to the compass to match the road, learned while driving.
+    private var compassCorrection: Double = 0
+    private var correctionLearned = false
 
     /// Fixes the live route keeps: ten minutes at one a second.
     public static let routeLength = 600
@@ -197,12 +203,39 @@ public final class DriveEngine: @unchecked Sendable {
         lastFix = f
         fuser.fix(speed: f.speed, accuracy: f.accuracy, at: f.t)
         recorder?.fix(f)
-        if let course = f.course, course >= 0, f.speed > 1.5 { state.heading = course }
+        if let course = f.course, course >= 0, f.speed > 1.5 {
+            if let compass {
+                // The road knows better than a compass inside a car: learn the difference.
+                let wanted = Route.turn(from: compass, to: course)
+                if correctionLearned {
+                    compassCorrection += 0.15 * Route.turn(from: compassCorrection, to: wanted)
+                } else {
+                    compassCorrection = wanted
+                    correctionLearned = true
+                }
+                state.heading = Self.wrap(compass + compassCorrection)
+            } else {
+                state.heading = course
+            }
+        }
         if let latitude = f.latitude, let longitude = f.longitude {
             routeBuffer.append(PathPoint(t: f.t, latitude: latitude, longitude: longitude, speed: max(0, f.speed)))
             if routeBuffer.count > Self.routeLength { routeBuffer.removeFirst(routeBuffer.count - Self.routeLength) }
             state.route = routeBuffer
         }
+    }
+
+    /// The compass: degrees clockwise from north, as Core Location's heading gives it.
+    public func heading(_ degrees: Double) {
+        lock.lock(); defer { lock.unlock() }
+        guard degrees >= 0 else { return }
+        compass = degrees
+        state.heading = Self.wrap(degrees + compassCorrection)
+    }
+
+    static func wrap(_ degrees: Double) -> Double {
+        let d = degrees.truncatingRemainder(dividingBy: 360)
+        return d < 0 ? d + 360 : d
     }
 
     // MARK: - The person

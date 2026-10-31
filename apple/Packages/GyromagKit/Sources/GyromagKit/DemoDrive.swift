@@ -92,6 +92,11 @@ public struct DemoDrive: Sendable {
             north += speed * dt * cos(heading * .pi / 180)
         }
 
+        /// What the compass would say here: the heading, bent twelve degrees by the car's steel.
+        public var compassHeading: Double {
+            (heading + 12 + 360).truncatingRemainder(dividingBy: 360)
+        }
+
         /// The fix the phone would give here.
         public func fix(at t: Double, speed: Double) -> LocationFix {
             LocationFix(
@@ -123,6 +128,7 @@ public struct DemoDrive: Sendable {
             engine.motion(sample(at: t, lon: p.lon, lat: p.lat, speed: speed))
             if t >= nextFix {
                 engine.location(car.fix(at: t, speed: speed))
+                engine.heading(car.compassHeading)
                 nextFix += 1
             }
             t += dt

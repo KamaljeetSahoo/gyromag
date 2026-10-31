@@ -107,6 +107,24 @@ final class EngineTests: XCTestCase {
         XCTAssertEqual(MeterLook.stored(in: UserDefaults(suiteName: "gyromag-test-\(UUID())")!), .dot)
     }
 
+    func testCompassTurnsAtOnceAndTheRoadCorrectsIt() {
+        let engine = DriveEngine()
+        engine.heading(100)
+        XCTAssertEqual(engine.reading.heading ?? -1, 100, accuracy: 0.01, "the compass speaks before any drive")
+        engine.heading(130)
+        XCTAssertEqual(engine.reading.heading ?? -1, 130, accuracy: 0.01)
+        // Driving east by GPS while the compass says 102: the compass is 12° off in the car.
+        engine.heading(102)
+        engine.location(LocationFix(t: 0, speed: 10, accuracy: 1, latitude: 0, longitude: 0, course: 90))
+        engine.location(LocationFix(t: 1, speed: 10, accuracy: 1, latitude: 0, longitude: 0.0001, course: 90))
+        XCTAssertEqual(engine.reading.heading ?? -1, 90, accuracy: 3)
+        // Turned in the hand afterwards, the correction holds and the rose follows at once.
+        engine.heading(12)
+        XCTAssertEqual(engine.reading.heading ?? -1, 0, accuracy: 3)
+        engine.heading(350)
+        XCTAssertEqual(engine.reading.heading ?? -1, 338, accuracy: 3)
+    }
+
     func testNoDriveWithoutStart() {
         let engine = DriveEngine()
         DemoDrive().run(through: engine, from: 0)

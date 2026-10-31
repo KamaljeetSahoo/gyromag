@@ -39,6 +39,9 @@ final class LiveFeed: NSObject, SensorFeed, CLLocationManagerDelegate {
         location.pausesLocationUpdatesAutomatically = false
         location.allowsBackgroundLocationUpdates = true
         location.showsBackgroundLocationIndicator = true
+        // Upright on the mount, the screen to the driver: the heading is the way the driver faces.
+        location.headingOrientation = .portrait
+        location.headingFilter = 1
     }
 
     func start() {
@@ -59,12 +62,21 @@ final class LiveFeed: NSObject, SensorFeed, CLLocationManagerDelegate {
             onAuthorization?(location.authorizationStatus)
         }
         location.startUpdatingLocation()
+        if CLLocationManager.headingAvailable() { location.startUpdatingHeading() }
     }
 
     func stop() {
         motion.stopDeviceMotionUpdates()
         location.stopUpdatingLocation()
+        location.stopUpdatingHeading()
     }
+
+    nonisolated func locationManager(_ manager: CLLocationManager, didUpdateHeading h: CLHeading) {
+        engine.heading(h.trueHeading >= 0 ? h.trueHeading : h.magneticHeading)
+    }
+
+    /// Never the figure-of-eight sheet: the road corrects the compass while driving.
+    nonisolated func locationManagerShouldDisplayHeadingCalibration(_ manager: CLLocationManager) -> Bool { false }
 
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         let status = manager.authorizationStatus
@@ -133,6 +145,8 @@ final class DemoFeed: SensorFeed {
             speed = max(0, speed + p.lon * SpeedFuser.g * dt)
             car.advance(speed: speed, lateralG: p.lat, dt: dt)
             engine.motion(demo.sample(at: t, lon: p.lon, lat: p.lat, speed: speed))
+            // The compass speaks every reading, as a phone's does when turned.
+            engine.heading(car.compassHeading)
             if sendsFixes, elapsed >= nextFix {
                 engine.location(car.fix(at: t, speed: speed))
                 nextFix += 1
