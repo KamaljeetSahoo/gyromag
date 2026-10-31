@@ -15,6 +15,8 @@ enum Feel {
     static var success: SensoryFeedback? { play(.success) }
     /// Something was taken away: a drive deleted.
     static var aside: SensoryFeedback? { play(.impact(weight: .medium, intensity: 0.5)) }
+    /// The phone came to sit square to the world: one light tap, as a bubble settling.
+    static var level: SensoryFeedback? { play(.impact(weight: .light, intensity: 0.4)) }
     /// Haptics switched on in Settings: one medium tap, so the person feels what they chose.
     static var switchedOn: SensoryFeedback? { play(.impact(weight: .medium, intensity: 0.7)) }
 

@@ -61,6 +61,8 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
         # Drives show up in the Files app (On My iPhone › Gyromag): nothing leaves the phone
         # unless the person copies it out.
         UIFileSharingEnabled: true

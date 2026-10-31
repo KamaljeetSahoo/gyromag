@@ -42,20 +42,24 @@ swift test --package-path apple/Packages/GyromagKit
   100–0 km/h or 60–0 mph stopping distance, all interpolated between 50 Hz samples. A launch only
   counts from a true standstill.
 
-## The meter's looks
+## Two views
 
-Settings › Meter picks how the ring is drawn, all on the phone, nothing downloaded:
+Settings › View. The app opens in whichever was chosen last.
 
-- **Dot**: the dot alone.
-- **Trace**: the drive's readings gather under the dot, the way the result draws them.
-- **Compass**: a rose around the ring turns with the car, from the GPS course.
-- **Route**: the road just driven runs under the ring, heading-up, the car at the centre.
+- **Default**: the ring, the dot and the speed. Nothing else, unless the Clock is switched on.
+- **Advanced**: the ring gains the compass rose and the drive's trace, and four tiles sit under
+  it. Tap a tile to pick what it shows: Speed, Acceleration, G-force, Clock, Peak g, Heading,
+  Drive time, Distance, Last figure, Route, or Empty. Four slots, so the screen always lays out
+  the same. A drive's result shows every figure it made.
 
-A drive's result draws its route too, north-up, from where it began to where it ended.
+Either way up: upright, the ring is above; on its side, the ring is on the left and the rest on
+the right. A faint line through the ring stays level with the world and brightens when the phone
+sits square, with one light tap at 0°, 90°, 180° and 270° (Settings › Level).
 
 ## Seeing every screen on the Simulator
 
 The Simulator has no sensors, so it runs a scripted drive, labelled Demo. Each screen is reachable
 by a launch argument: `-GyromagDemo live|driving|result|drives|settings|intro|nolocation|nomotion`,
-with `-GyromagLook dot|trace|compass|route`, `-GyromagUnits device|kilometres|miles`,
+with `-GyromagView standard|advanced`, `-GyromagClock YES|NO`, `-GyromagLevel YES|NO`,
+`-GyromagTiles speed,acceleration,gForce,clock`, `-GyromagUnits device|kilometres|miles`,
 `-GyromagHaptics on|off`, `-GyromagIntroSeen NO`.

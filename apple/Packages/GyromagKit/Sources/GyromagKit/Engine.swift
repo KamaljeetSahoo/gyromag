@@ -59,6 +59,8 @@ public struct Reading: Equatable, Sendable {
     public var atRest = true
     /// Seconds since the drive began, while one runs.
     public var elapsed: Double?
+    /// Metres since the drive began, or since the app opened.
+    public var distance: Double = 0
     public var recording: Bool { elapsed != nil }
     /// The figures that just landed, newest batch: "0–100 in 7.8 s". A stop lands two at once
     /// (100–0 and 60–0); the screen shows the one in its unit.
@@ -72,6 +74,9 @@ public struct Reading: Equatable, Sendable {
     public var heading: Double?
     /// Where the car has been lately, one point a fix, the last ten minutes.
     public var route: [PathPoint] = []
+    /// How far the phone leans to one side, degrees, 0 when its edges stand square to the
+    /// world (90, 180, 270 when turned on its side or upside down); nil when it lies flat.
+    public var roll: Double?
 
     public init() {}
 }
@@ -101,6 +106,7 @@ public final class DriveEngine: @unchecked Sendable {
     private var launchMarksSeen = 0
     private var brakeMarksSeen = 0
     private var routeBuffer: [PathPoint] = []
+    private var driveStartDistance: Double = 0
     private var compass: Double?
     /// Degrees to add to the compass to match the road, learned while driving.
     private var compassCorrection: Double = 0
@@ -128,6 +134,7 @@ public final class DriveEngine: @unchecked Sendable {
         state.live = true
 
         // A hand on the phone: say so, and learn forward again once it settles.
+        state.roll = Self.roll(of: s.gravity)
         if simd_length(s.rotationRate) > Self.handSpin { movingUntil = s.t + 1.5 }
         let moving = s.t < movingUntil
         if state.mountMoving, !moving { finder = nil }
@@ -165,6 +172,7 @@ public final class DriveEngine: @unchecked Sendable {
         braking.observe(t: s.t, speed: fuser.speed, distance: distance, atRest: fuser.atRest)
 
         state.g = shown
+        state.distance = distance - driveStartDistance
         state.speed = fuser.speed
         state.speedKnown = fuser.hasFix(at: s.t)
         state.atRest = fuser.atRest
@@ -233,6 +241,18 @@ public final class DriveEngine: @unchecked Sendable {
         state.heading = Self.wrap(degrees + compassCorrection)
     }
 
+    /// The lean of the phone's edges against gravity, as a bubble level would read it.
+    static func roll(of gravity: Vec3) -> Double? {
+        guard (gravity.x * gravity.x + gravity.y * gravity.y).squareRoot() > 0.3 else { return nil }
+        return wrap(atan2(gravity.x, -gravity.y) * 180 / .pi)
+    }
+
+    /// Degrees off the nearest square angle (0, 90, 180, 270), 0 to 45.
+    public static func offSquare(_ roll: Double) -> Double {
+        let r = abs(roll.truncatingRemainder(dividingBy: 90))
+        return min(r, 90 - r)
+    }
+
     static func wrap(_ degrees: Double) -> Double {
         let d = degrees.truncatingRemainder(dividingBy: 360)
         return d < 0 ? d + 360 : d
@@ -244,6 +264,7 @@ public final class DriveEngine: @unchecked Sendable {
     public func start(at now: Double, date: Date = Date()) {
         lock.lock(); defer { lock.unlock() }
         recorder = DriveRecorder(startedAt: now, started: date)
+        driveStartDistance = distance
         peakHorizontal = 0
         state.peak = .zero
         state.latestMarks = []

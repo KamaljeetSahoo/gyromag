@@ -87,11 +87,17 @@ struct SettingFooter: View {
     }
 }
 
-/// The meter's look, as read by the meter and its tile in Settings.
-struct Look: DynamicProperty {
-    @AppStorage(MeterLook.key) private var raw = MeterLook.dot.rawValue
+/// The view and the small choices, as read by the meter, the result and their rows in Settings:
+/// a change redraws them at once. The app opens in the view chosen last.
+struct Prefs: DynamicProperty {
+    @AppStorage(ViewChoice.key) private var viewRaw = ViewChoice.standard.rawValue
+    @AppStorage("GyromagClock") private var clockOn = false
+    @AppStorage("GyromagLevel") private var levelOn = true
 
-    var look: MeterLook { MeterLook(rawValue: raw) ?? .dot }
+    var view: ViewChoice { ViewChoice(rawValue: viewRaw) ?? .standard }
+    var advanced: Bool { view.isAdvanced }
+    var clock: Bool { clockOn }
+    var level: Bool { levelOn }
 }
 
 /// The units setting, as read by every view that shows a speed: a change in Settings redraws

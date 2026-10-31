@@ -90,27 +90,72 @@ public enum UnitChoice: String, CaseIterable, Sendable {
     }
 }
 
-/// How the meter is drawn: the dot alone, the drive's trace gathering under it, a compass rose
-/// turning with the car, or the road just driven under the ring. Kept under `key`.
-public enum MeterLook: String, CaseIterable, Sendable {
-    case dot
-    case trace
-    case compass
-    case route
+/// What the meter shows. Default is the ring, the dot and the speed, and nothing else. Advanced
+/// adds the compass rose and the drive's trace to the ring, and four tiles of the person's own
+/// choosing under it. Kept under `key`; the app opens in whichever was chosen last.
+public enum ViewChoice: String, CaseIterable, Sendable {
+    case standard
+    case advanced
 
-    public static let key = "GyromagLook"
+    public static let key = "GyromagView"
 
     public var title: String {
         switch self {
-        case .dot: return "Dot"
-        case .trace: return "Trace"
-        case .compass: return "Compass"
+        case .standard: return "Default"
+        case .advanced: return "Advanced"
+        }
+    }
+
+    public var isAdvanced: Bool { self == .advanced }
+
+    public static func stored(in defaults: UserDefaults = .standard) -> ViewChoice {
+        defaults.string(forKey: key).flatMap(ViewChoice.init(rawValue:)) ?? .standard
+    }
+}
+
+/// One tile of the Advanced view: what it shows. Four slots, each one of these or empty, kept
+/// under `key` as their names joined by commas.
+public enum Tile: String, CaseIterable, Sendable {
+    case speed
+    case acceleration
+    case gForce
+    case clock
+    case peak
+    case heading
+    case elapsed
+    case distance
+    case figure
+    case route
+
+    public static let key = "GyromagTiles"
+    public static let slots = 4
+    public static let standard: [Tile?] = [.speed, .acceleration, .gForce, .clock]
+
+    public var title: String {
+        switch self {
+        case .speed: return "Speed"
+        case .acceleration: return "Acceleration"
+        case .gForce: return "G-force"
+        case .clock: return "Clock"
+        case .peak: return "Peak g"
+        case .heading: return "Heading"
+        case .elapsed: return "Drive time"
+        case .distance: return "Distance"
+        case .figure: return "Last figure"
         case .route: return "Route"
         }
     }
 
-    public static func stored(in defaults: UserDefaults = .standard) -> MeterLook {
-        defaults.string(forKey: key).flatMap(MeterLook.init(rawValue:)) ?? .dot
+    /// Four slots from what was kept: a missing or unknown name is an empty slot.
+    public static func parse(_ raw: String?) -> [Tile?] {
+        guard let raw, !raw.isEmpty else { return standard }
+        var tiles = raw.split(separator: ",", omittingEmptySubsequences: false).map { Tile(rawValue: String($0)) }
+        if tiles.count < slots { tiles += Array(repeating: nil, count: slots - tiles.count) }
+        return Array(tiles.prefix(slots))
+    }
+
+    public static func encode(_ tiles: [Tile?]) -> String {
+        tiles.prefix(slots).map { $0?.rawValue ?? "" }.joined(separator: ",")
     }
 }
 

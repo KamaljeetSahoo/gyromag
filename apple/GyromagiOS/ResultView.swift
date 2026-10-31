@@ -12,6 +12,7 @@ struct ResultView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dynamicTypeSize) private var typeSize
     private var units = Units()
+    private var prefs = Prefs()
     @State private var renaming = false
     @State private var newName = ""
     @State private var deleting = false
@@ -23,8 +24,7 @@ struct ResultView: View {
     var body: some View {
         let drive = current
         let stats = drive.stats
-        ScrollViewReader { scroller in
-            ScrollView {
+        ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     GTrace(samples: drive.samples, peak: stats.peakPoint)
                         .frame(maxWidth: .infinity)
@@ -80,16 +80,12 @@ struct ResultView: View {
                         Banner(title: Words.speedUnsure, note: Words.speedUnsureNote) { LocationOffPictogram() }
                             .riseIn(delay: 0.14)
                     }
-
-                    TechnicalDetails(cells: details(drive), scroller: scroller)
-                        .riseIn(delay: 0.16)
                 }
                 .padding(.horizontal, 20)
-                .padding(.top, inList ? 8 : 8)
+                .padding(.top, 8)
                 .padding(.bottom, 8)
-            }
-            .scrollIndicators(.hidden)
         }
+        .scrollIndicators(.hidden)
         .background(Ink.background)
         .toolbar(inList ? .visible : .hidden, for: .navigationBar)
         .toolbarBackground(.hidden, for: .navigationBar)
@@ -146,49 +142,54 @@ struct ResultView: View {
         .task(id: drive.name) { csv = app.csvFile(for: drive) }
     }
 
-    /// Top speed, the launch everyone quotes, the hardest stop.
-    private func figures(_ stats: DriveStats) -> some View {
+    /// Top speed, the launch everyone quotes, the hardest stop. Advanced: every figure the drive
+    /// made, three to a row.
+    @ViewBuilder private func figures(_ stats: DriveStats) -> some View {
         let unit = units.unit
         let launch = stats.mark(.launchToSpeed, target: unit.launchTarget)
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
-        return layout {
+        let columns = typeSize.isAccessibilitySize ? 1 : 3
+        let grid = Array(repeating: GridItem(.flexible(), spacing: 10), count: columns)
+        LazyVGrid(columns: grid, spacing: 10) {
             Figure(value: Formatting.speed(stats.topSpeed, unit), unit: unit.label, title: Words.topSpeed)
             Figure(value: launch.map { String(format: "%.1f", $0.seconds) } ?? "—", unit: launch == nil ? nil : "s", title: unit.launchTitle)
             Figure(value: String(format: "%.2f", stats.peakBraking), unit: "g", title: Words.braking)
+            if prefs.advanced {
+                ForEach(Self.more(stats, unit), id: \.title) { f in
+                    Figure(value: f.value, unit: f.unit, title: f.title)
+                }
+            }
         }
     }
 
-    private func details(_ drive: Drive) -> [(key: String, value: String)] {
-        let s = drive.stats
-        let unit = units.unit
-        var cells: [(key: String, value: String)] = [
-            ("Duration", Formatting.duration(s.duration)),
-            ("Distance", Formatting.distance(s.distance, unit)),
-            ("Hardest pull", Formatting.g(s.peakAcceleration)),
-            ("Hardest bend", Formatting.g(s.peakLateral)),
-            ("Hardest stop", Formatting.g(s.peakBraking)),
-        ]
-        func time(_ target: Double, _ title: String) {
-            if let m = s.mark(.launchToSpeed, target: target) { cells.append((title, Formatting.seconds(m.seconds))) }
+    private struct More: Hashable {
+        let value: String
+        let unit: String?
+        let title: String
+    }
+
+    /// The rest, for Advanced: the shorter launch, the mile fractions, the stop, the hardest
+    /// pulls, how far and how long.
+    private static func more(_ s: DriveStats, _ unit: SpeedUnit) -> [More] {
+        var list: [More] = []
+        if let m = s.mark(.launchToSpeed, target: unit.shortLaunchTarget) {
+            list.append(More(value: String(format: "%.1f", m.seconds), unit: "s", title: unit.shortLaunchTitle))
         }
-        time(Targets.kmh50, "0–50 km/h")
-        time(Targets.kmh100, "0–100 km/h")
-        time(Targets.mph30, "0–30 mph")
-        time(Targets.mph60, "0–60 mph")
         if let m = s.mark(.launchToDistance, target: Targets.eighthMile) {
-            cells.append(("⅛ mile", "\(Formatting.seconds(m.seconds)) at \(Formatting.speed(m.trapSpeed, unit)) \(unit.label)"))
+            list.append(More(value: String(format: "%.1f", m.seconds), unit: "s", title: "⅛ mile"))
         }
         if let m = s.mark(.launchToDistance, target: Targets.quarterMile) {
-            cells.append(("¼ mile", "\(Formatting.seconds(m.seconds)) at \(Formatting.speed(m.trapSpeed, unit)) \(unit.label)"))
+            list.append(More(value: String(format: "%.1f", m.seconds), unit: "s", title: "¼ mile"))
+            list.append(More(value: Formatting.speed(m.trapSpeed, unit), unit: unit.label, title: "¼ mile trap"))
         }
-        if let m = s.mark(.brakeToStop, target: Targets.kmh100) { cells.append(("100–0 km/h", Formatting.shortDistance(m.metres, unit))) }
-        if let m = s.mark(.brakeToStop, target: Targets.mph60) { cells.append(("60–0 mph", Formatting.shortDistance(m.metres, unit))) }
-        cells.append(("GPS behind speed", "\(Int((s.speedKnownShare * 100).rounded()))%"))
-        cells.append(("GPS speed accuracy", s.meanSpeedAccuracy.map { String(format: "±%.1f m/s", $0) } ?? "—"))
-        cells.append(("Forward", s.forwardConfirmed ? "Learned from driving" : "The mount's guess"))
-        cells.append(("Trace", "\(drive.samples.count) points, 10 a second"))
-        cells.append(("File", "\(drive.id.uuidString).json"))
-        return cells
+        let brake = unit == .kilometresPerHour ? Targets.kmh100 : Targets.mph60
+        if let m = s.mark(.brakeToStop, target: brake) {
+            list.append(More(value: Formatting.shortDistance(m.metres, unit), unit: nil, title: unit.brakeTitle))
+        }
+        list.append(More(value: String(format: "%.2f", s.peakAcceleration), unit: "g", title: "Hardest pull"))
+        list.append(More(value: String(format: "%.2f", s.peakLateral), unit: "g", title: "Hardest bend"))
+        list.append(More(value: Formatting.distance(s.distance, unit), unit: nil, title: "Distance"))
+        list.append(More(value: Formatting.duration(s.duration), unit: nil, title: "Duration"))
+        return list
     }
 }
 
@@ -197,6 +198,10 @@ struct Figure: View {
     let value: String
     var unit: String?
     let title: String
+    /// Quieter: a guess, or nothing yet.
+    var dim = false
+    /// No card of its own: a tile draws it.
+    var bare = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -204,6 +209,7 @@ struct Figure: View {
                 Text(value)
                     .font(.system(.title, design: .rounded).weight(.semibold))
                     .monospacedDigit()
+                    .foregroundStyle(dim ? Ink.secondary : Ink.primary)
                 if let unit {
                     Text(unit)
                         .font(.footnote.weight(.medium))
@@ -217,8 +223,9 @@ struct Figure: View {
                 .foregroundStyle(Ink.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .card(radius: 16)
+        .padding(bare ? 0 : 14)
+        .background { if !bare { RoundedRectangle(cornerRadius: 16).fill(Ink.card) } }
+        .overlay { if !bare { RoundedRectangle(cornerRadius: 16).strokeBorder(Ink.hairline) } }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(title))
         .accessibilityValue(Text(value == "—" ? Words.notReached : "\(value) \(unit ?? "")"))

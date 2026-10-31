@@ -9,13 +9,13 @@ struct Coach: Equatable {
     let symbol: String
     let text: String
 
-    static func line(for r: Reading, locationDenied: Bool, look: MeterLook) -> Coach? {
+    static func line(for r: Reading, locationDenied: Bool, advanced: Bool) -> Coach? {
         if r.mountMoving { return Coach(symbol: "hand.raised", text: Words.keepOnMount) }
         // Refused, the banner under the speed says so and how to allow it; nothing else is true.
         if locationDenied { return nil }
         if r.forward == .guess { return Coach(symbol: "car", text: r.atRest ? Words.driveOff : Words.findingForward) }
         if !r.speedKnown { return Coach(symbol: "location", text: Words.lookingForGPS) }
-        if (look == .compass || look == .route), r.heading == nil { return Coach(symbol: "location.north.line", text: Words.headingUnknown) }
+        if advanced, r.heading == nil { return Coach(symbol: "location.north.line", text: Words.headingUnknown) }
         return nil
     }
 }
@@ -45,6 +45,11 @@ final class AppModel {
     var coach: Coach?
     /// The figure that just landed, shown for a few seconds.
     var landed: String?
+    /// The last figure that landed, kept for the tile.
+    var lastFigure: String?
+    /// How often the phone has come to sit square, for the level's tap.
+    var levelTaps = 0
+    private var wasSquare = false
     var driveStarts = 0
     var driveStops = 0
     var deletions = 0
@@ -92,6 +97,11 @@ final class AppModel {
             ticker = Timer.scheduledTimer(withTimeInterval: 1 / 30, repeats: true) { [weak self] _ in
                 Task { @MainActor in self?.tick() }
             }
+            UIDevice.current.beginGeneratingDeviceOrientationNotifications()
+            NotificationCenter.default.addObserver(forName: UIDevice.orientationDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in self?.orient(UIDevice.current.orientation) }
+            }
+            orient(UIDevice.current.orientation)
         }
     }
 
@@ -121,7 +131,7 @@ final class AppModel {
         }
 
         let now = Date()
-        let wanted = Coach.line(for: r, locationDenied: locationDenied, look: MeterLook.stored())
+        let wanted = Coach.line(for: r, locationDenied: locationDenied, advanced: ViewChoice.stored().isAdvanced)
         if wanted != coach, now.timeIntervalSince(coachSince) >= 1.5 {
             coach = wanted
             coachSince = now
@@ -130,10 +140,34 @@ final class AppModel {
             lastMarks = r.latestMarks
             if let line = Formatting.line(for: r.latestMarks, units.unit) {
                 landed = line
+                lastFigure = line
                 landedAt = now
             }
         }
         if landed != nil, now.timeIntervalSince(landedAt) > 8 { landed = nil }
+
+        // The level: one tap as the phone comes to sit square, none while a hand holds it, and
+        // not again until it has clearly left square.
+        if let roll = r.roll, !r.mountMoving, UserDefaults.standard.object(forKey: "GyromagLevel") as? Bool ?? true {
+            let off = DriveEngine.offSquare(roll)
+            if !wasSquare, off < 0.7 {
+                wasSquare = true
+                levelTaps += 1
+            } else if wasSquare, off > 2.5 {
+                wasSquare = false
+            }
+        }
+    }
+
+    /// The phone turned in the hand or on its mount: the compass reads the way the driver faces.
+    func orient(_ orientation: UIDeviceOrientation) {
+        switch orientation {
+        case .portrait: feed?.orient(.portrait)
+        case .portraitUpsideDown: feed?.orient(.portraitUpsideDown)
+        case .landscapeLeft: feed?.orient(.landscapeLeft)
+        case .landscapeRight: feed?.orient(.landscapeRight)
+        default: break
+        }
     }
 
     // MARK: - The person
@@ -142,6 +176,7 @@ final class AppModel {
         engine.start(at: ProcessInfo.processInfo.systemUptime)
         trace = []
         landed = nil
+        lastFigure = nil
         driveStarts += 1
     }
 

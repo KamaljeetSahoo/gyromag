@@ -35,6 +35,16 @@ pictogram's dot sat outside its tile, the share sheet kept the old name after a 
 drives sheet stayed half-height with a drive open. Installed and running on the owner's iPhone
 16 Pro Max; a real drive is still to come.
 
+**Two views, landscape, the level, tiles (2026-11-01, night).** The looks became features: Default
+is the ring, dot and speed; Advanced adds the rose and trace to the ring and four tiles under it
+(`Tile`, four slots kept as names joined by commas; a tap on a tile is a menu). Landscape puts the
+ring left and the rest right (`verticalSizeClass == .compact`); the compass follows the device
+orientation (`CLLocationManager.headingOrientation`). The level is `Reading.roll` from gravity: a
+faint line through the ring turned by −roll, brighter within 0.7° of square, one light tap as it
+arrives (hysteresis 2.5°). Technical details are gone from the UI; Advanced results show every
+figure; Settings ends with a quiet version line. Checked on the Simulator in both views, both
+orientations; the level's line and tap were checked by code only, since the Simulator never tilts.
+
 **Decisions.** Launch straight into the meter (Measure's shape), not a Home screen. The result's
 three figures are on the main UI because they are the result, as a length is in Measure; the rest
 is under Technical details. No haptic lands during a drive. Portrait only for now.

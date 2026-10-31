@@ -1,19 +1,21 @@
 import GyromagKit
 import SwiftUI
 
-/// Settings, from the gear: the unit speed reads in, and whether taps play. Each a row as Apple's
-/// Settings draws one: a drawn tile showing the state, the title, a picker or a switch, a line
-/// under the group. A change applies the moment it is made.
+/// Settings, from the gear: the view, the small extras, the unit, the taps. Each a row as
+/// Apple's Settings draws one: a drawn tile showing the state, the title, a picker or a switch,
+/// a line under the group. A change applies the moment it is made. The version sits quietly at
+/// the foot.
 struct SettingsView: View {
     let onClose: () -> Void
 
     @Environment(AppModel.self) private var app
+    @AppStorage(ViewChoice.key) private var viewRaw = ViewChoice.standard.rawValue
+    @AppStorage("GyromagClock") private var clockOn = false
+    @AppStorage("GyromagLevel") private var levelOn = true
     @AppStorage(UnitChoice.key) private var unitsRaw = UnitChoice.device.rawValue
     @AppStorage(HapticsChoice.key) private var hapticsRaw = HapticsChoice.on.rawValue
-    @AppStorage(MeterLook.key) private var lookRaw = MeterLook.dot.rawValue
 
-    private var look: MeterLook { MeterLook(rawValue: lookRaw) ?? .dot }
-
+    private var view: ViewChoice { ViewChoice(rawValue: viewRaw) ?? .standard }
     private var choice: UnitChoice { UnitChoice(rawValue: unitsRaw) ?? .device }
 
     private var hapticsOn: Binding<Bool> {
@@ -24,94 +26,100 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        ScrollViewReader { scroller in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    Text(Words.settings)
-                        .displayTitle()
-                        .riseIn()
-                    VStack(alignment: .leading, spacing: 8) {
-                        SettingRow(title: Words.meter) { size in
-                            LookPictogram(look: look, size: size)
-                        } control: {
-                            lookMenu
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                Text(Words.settings)
+                    .displayTitle()
+                    .riseIn()
+                group(delay: 0.03, footer: Words.viewWhat) {
+                    SettingRow(title: Words.view) { size in
+                        ViewPictogram(advanced: view.isAdvanced, size: size)
+                    } control: {
+                        menu(value: view.title, label: Words.view) {
+                            Picker(Words.view, selection: $viewRaw) {
+                                ForEach(ViewChoice.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
+                            }
                         }
-                        .card(radius: 20)
-                        SettingFooter(Words.meterWhat)
                     }
-                    .riseIn(delay: 0.03)
-                    VStack(alignment: .leading, spacing: 8) {
-                        SettingRow(title: Words.units) { size in
-                            SpeedoPictogram(unit: choice.resolved(), size: size)
+                }
+                if !view.isAdvanced {
+                    group(delay: 0.05, footer: Words.clockWhat) {
+                        SettingRow(title: Words.clock) { size in
+                            ClockPictogram(on: clockOn, size: size)
                         } control: {
-                            unitMenu
-                        }
-                        .card(radius: 20)
-                        SettingFooter(Words.deviceUses(SpeedUnit.device()))
-                    }
-                    .riseIn(delay: 0.05)
-                    VStack(alignment: .leading, spacing: 8) {
-                        SettingRow(title: Words.haptics) { size in
-                            HapticsPictogram(on: hapticsOn.wrappedValue, size: size)
-                        } control: {
-                            Toggle(Words.haptics, isOn: hapticsOn)
+                            Toggle(Words.clock, isOn: $clockOn)
                                 .labelsHidden()
                                 .tint(Ink.secondary)
                         }
-                        .card(radius: 20)
-                        SettingFooter(Words.hapticsWhat)
                     }
-                    .riseIn(delay: 0.08)
-                    TechnicalDetails(cells: details, scroller: scroller)
-                        .riseIn(delay: 0.11)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 20)
-                .padding(.top, 24)
-                .padding(.bottom, 24)
+                group(delay: 0.07, footer: Words.levelWhat) {
+                    SettingRow(title: Words.level) { size in
+                        LevelPictogram(on: levelOn, size: size)
+                    } control: {
+                        Toggle(Words.level, isOn: $levelOn)
+                            .labelsHidden()
+                            .tint(Ink.secondary)
+                    }
+                }
+                group(delay: 0.09, footer: Words.deviceUses(SpeedUnit.device())) {
+                    SettingRow(title: Words.units) { size in
+                        SpeedoPictogram(unit: choice.resolved(), size: size)
+                    } control: {
+                        menu(value: choice == .device ? "Automatic" : choice.title, label: Words.units) {
+                            Picker(Words.units, selection: $unitsRaw) {
+                                Text("Automatic").tag(UnitChoice.device.rawValue)
+                                Text(UnitChoice.kilometres.title).tag(UnitChoice.kilometres.rawValue)
+                                Text(UnitChoice.miles.title).tag(UnitChoice.miles.rawValue)
+                            }
+                        }
+                    }
+                }
+                group(delay: 0.11, footer: Words.hapticsWhat) {
+                    SettingRow(title: Words.haptics) { size in
+                        HapticsPictogram(on: hapticsOn.wrappedValue, size: size)
+                    } control: {
+                        Toggle(Words.haptics, isOn: hapticsOn)
+                            .labelsHidden()
+                            .tint(Ink.secondary)
+                    }
+                }
+                Text(version)
+                    .font(.footnote)
+                    .foregroundStyle(Ink.tertiary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 8)
+                    .riseIn(delay: 0.13)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 20)
+            .padding(.top, 24)
+            .padding(.bottom, 24)
         }
         .scrollIndicators(.hidden)
         .safeAreaBar(edge: .top) { CloseBar(action: onClose) }
         .background(Ink.background)
+        .animation(.smooth(duration: 0.3), value: view)
         .sensoryFeedback(Feel.choice, trigger: unitsRaw)
-        .sensoryFeedback(Feel.choice, trigger: lookRaw)
+        .sensoryFeedback(Feel.choice, trigger: viewRaw)
+        .sensoryFeedback(Feel.choice, trigger: clockOn)
+        .sensoryFeedback(Feel.choice, trigger: levelOn)
         .sensoryFeedback(trigger: hapticsRaw) { _, now in now == HapticsChoice.on.rawValue ? Feel.switchedOn : nil }
     }
 
-    private var lookMenu: some View {
-        Menu {
-            Picker(Words.meter, selection: $lookRaw) {
-                ForEach(MeterLook.allCases, id: \.rawValue) { look in
-                    Text(look.title).tag(look.rawValue)
-                }
-            }
-        } label: {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(look.title)
-                    .font(.body)
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.footnote.weight(.semibold))
-                    .accessibilityHidden(true)
-            }
-            .foregroundStyle(Ink.secondary)
-            .contentShape(.rect)
+    private func group<Row: View>(delay: Double, footer: String, @ViewBuilder row: () -> Row) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            row()
+                .card(radius: 20)
+            SettingFooter(footer)
         }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(Words.meter))
-        .accessibilityValue(Text(look.title))
+        .riseIn(delay: delay)
     }
 
-    /// The chosen unit with the system's chevrons, the three choices ticked under it when tapped.
-    private var unitMenu: some View {
-        let value = choice == .device ? "Automatic" : choice.title
-        return Menu {
-            Picker(Words.units, selection: $unitsRaw) {
-                Text("Automatic").tag(UnitChoice.device.rawValue)
-                Text(UnitChoice.kilometres.title).tag(UnitChoice.kilometres.rawValue)
-                Text(UnitChoice.miles.title).tag(UnitChoice.miles.rawValue)
-            }
+    /// A value with the system's chevrons; the choices ticked under it when tapped.
+    private func menu<Choices: View>(value: String, label: String, @ViewBuilder choices: () -> Choices) -> some View {
+        Menu {
+            choices()
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(value)
@@ -125,19 +133,14 @@ struct SettingsView: View {
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
-        .accessibilityLabel(Text(Words.units))
+        .accessibilityLabel(Text(label))
         .accessibilityValue(Text(value))
     }
 
-    private var details: [(key: String, value: String)] {
+    private var version: String {
         let info = Bundle.main.infoDictionary ?? [:]
-        return [
-            ("Version", info["CFBundleShortVersionString"] as? String ?? "—"),
-            ("Build", info["CFBundleVersion"] as? String ?? "—"),
-            ("Readings", "50 a second"),
-            ("Drives kept", "\(app.drives.count)"),
-            ("Folder", "On My iPhone › Gyromag › \(app.driveFolderName)"),
-            ("Readings come from", app.isDemo ? "A scripted drive" : "This iPhone"),
-        ]
+        let v = info["CFBundleShortVersionString"] as? String ?? "—"
+        let b = info["CFBundleVersion"] as? String ?? "—"
+        return "Gyromag \(v) (\(b))" + (app.isDemo ? " · \(Words.demo)" : "")
     }
 }

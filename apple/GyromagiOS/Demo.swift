@@ -4,8 +4,10 @@ import GyromagKit
 /// Screens the Simulator can show without a car, for design review. Launch with `-GyromagDemo
 /// <screen>`: live (the meter on the scripted drive), driving (a drive being kept), result (a
 /// finished drive), drives (the list up), settings, intro, nolocation (speed refused), nomotion
-/// (an iPhone without sensors). `-GyromagUnits device|kilometres|miles` and `-GyromagHaptics
-/// on|off` stand in for the settings as kept; `-GyromagIntroSeen NO` brings the intro back. On a
+/// (an iPhone without sensors). `-GyromagView standard|advanced`, `-GyromagClock YES|NO`,
+/// `-GyromagLevel YES|NO`, `-GyromagTiles speed,acceleration,gForce,clock`, `-GyromagUnits
+/// device|kilometres|miles` and `-GyromagHaptics on|off` stand in for the settings as kept;
+/// `-GyromagIntroSeen NO` brings the intro back. On a
 /// phone, `-GyromagDemoFeed YES` runs the scripted drive instead of the sensors. The Simulator
 /// always runs the scripted drive, labelled Demo. Debug builds only.
 enum Demo {

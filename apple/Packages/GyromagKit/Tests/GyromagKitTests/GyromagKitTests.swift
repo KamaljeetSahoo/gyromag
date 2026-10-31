@@ -104,7 +104,10 @@ final class EngineTests: XCTestCase {
         XCTAssertEqual(local[1].x, 6.9, accuracy: 0.2)
         XCTAssertEqual(Route.turn(from: 350, to: 10), 20, accuracy: 0.001)
         XCTAssertEqual(Route.turn(from: 10, to: 350), -20, accuracy: 0.001)
-        XCTAssertEqual(MeterLook.stored(in: UserDefaults(suiteName: "gyromag-test-\(UUID())")!), .dot)
+        XCTAssertEqual(ViewChoice.stored(in: UserDefaults(suiteName: "gyromag-test-\(UUID())")!), .standard)
+        XCTAssertEqual(Tile.parse(nil), Tile.standard)
+        XCTAssertEqual(Tile.parse("speed,,route,bogus"), [.speed, nil, .route, nil])
+        XCTAssertEqual(Tile.encode([.clock, nil, .heading, .peak]), "clock,,heading,peak")
     }
 
     func testCompassTurnsAtOnceAndTheRoadCorrectsIt() {
@@ -129,6 +132,16 @@ final class EngineTests: XCTestCase {
         let engine = DriveEngine()
         DemoDrive().run(through: engine, from: 0)
         XCTAssertNil(engine.stop())
+    }
+
+    func testRollReadsTheLevel() {
+        XCTAssertEqual(DriveEngine.roll(of: Vec3(0, -1, 0)) ?? -1, 0, accuracy: 0.01, "upright")
+        XCTAssertEqual(DriveEngine.roll(of: Vec3(1, 0, 0)) ?? -1, 90, accuracy: 0.01, "on its side")
+        XCTAssertEqual(DriveEngine.roll(of: Vec3(0.1, -0.99, 0)) ?? -1, 5.77, accuracy: 0.1)
+        XCTAssertNil(DriveEngine.roll(of: Vec3(0, 0, -1)), "flat says nothing about level")
+        XCTAssertEqual(DriveEngine.offSquare(92), 2, accuracy: 0.001)
+        XCTAssertEqual(DriveEngine.offSquare(358.5), 1.5, accuracy: 0.001)
+        XCTAssertEqual(DriveEngine.offSquare(45), 45, accuracy: 0.001)
     }
 
     func testAHandOnThePhoneIsNoticed() {

@@ -8,6 +8,12 @@ import GyromagKit
 protocol SensorFeed: AnyObject {
     func start()
     func stop()
+    /// Which way up the phone is held, so the compass reads the way the driver faces.
+    func orient(_ orientation: CLDeviceOrientation)
+}
+
+extension SensorFeed {
+    func orient(_ orientation: CLDeviceOrientation) {}
 }
 
 /// Core Motion at 50 a second and Core Location's speed, both into the engine. Motion arrives on
@@ -69,6 +75,10 @@ final class LiveFeed: NSObject, SensorFeed, CLLocationManagerDelegate {
         motion.stopDeviceMotionUpdates()
         location.stopUpdatingLocation()
         location.stopUpdatingHeading()
+    }
+
+    func orient(_ orientation: CLDeviceOrientation) {
+        location.headingOrientation = orientation
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateHeading h: CLHeading) {

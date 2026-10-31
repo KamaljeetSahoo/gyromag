@@ -230,6 +230,114 @@ private struct HapticArcs: Shape {
     }
 }
 
+/// The view: the ring and its dot alone, or the ring with its compass ticks. Nudges on change.
+struct ViewPictogram: View {
+    var advanced: Bool
+    var size: CGFloat = 84
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var nudges = 0
+
+    var body: some View {
+        let u = size / 84
+        ZStack {
+            Circle()
+                .strokeBorder(Ink.primary, lineWidth: 2 * u)
+                .frame(width: 56 * u, height: 56 * u)
+            if advanced {
+                Path { path in
+                    for i in 0..<12 {
+                        let a = Double(i) * 30 * .pi / 180
+                        let inner = (i % 3 == 0 ? 20.0 : 24.0) * u
+                        path.move(to: CGPoint(x: 42 * u + sin(a) * inner, y: 42 * u - cos(a) * inner))
+                        path.addLine(to: CGPoint(x: 42 * u + sin(a) * 27 * u, y: 42 * u - cos(a) * 27 * u))
+                    }
+                }
+                .stroke(Ink.primary, style: StrokeStyle(lineWidth: 1.5 * u, lineCap: .round))
+            } else {
+                Circle()
+                    .stroke(Ink.guide, style: StrokeStyle(lineWidth: u, dash: [3 * u, 4 * u]))
+                    .frame(width: 30 * u, height: 30 * u)
+            }
+            Circle()
+                .fill(Ink.primary)
+                .frame(width: 9 * u, height: 9 * u)
+                .offset(x: 7 * u, y: -6 * u)
+        }
+        .frame(width: size, height: size)
+        .keyframeAnimator(initialValue: 1.0, trigger: nudges) { content, scale in
+            content.scaleEffect(scale)
+        } keyframes: { _ in
+            KeyframeTrack {
+                SpringKeyframe(1.12, duration: 0.12)
+                SpringKeyframe(1, duration: 0.3)
+            }
+        }
+        .onChange(of: advanced) { _, _ in
+            if !reduceMotion { nudges += 1 }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// The clock: a face with two hands; the hands fade when it is off.
+struct ClockPictogram: View {
+    var on: Bool
+    var size: CGFloat = 84
+
+    var body: some View {
+        let u = size / 84
+        ZStack {
+            Circle()
+                .strokeBorder(Ink.primary, lineWidth: 2 * u)
+                .frame(width: 52 * u, height: 52 * u)
+            Path { path in
+                path.move(to: CGPoint(x: 42 * u, y: 42 * u))
+                path.addLine(to: CGPoint(x: 42 * u, y: 24 * u))
+                path.move(to: CGPoint(x: 42 * u, y: 42 * u))
+                path.addLine(to: CGPoint(x: 54 * u, y: 48 * u))
+            }
+            .stroke(Ink.primary, style: StrokeStyle(lineWidth: 2.5 * u, lineCap: .round))
+            .opacity(on ? 1 : 0.3)
+            Circle()
+                .fill(Ink.primary)
+                .frame(width: 5 * u, height: 5 * u)
+        }
+        .frame(width: size, height: size)
+        .animation(.smooth(duration: 0.3), value: on)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Level: a bubble level, its bubble in the middle when on and drifted when off.
+struct LevelPictogram: View {
+    var on: Bool
+    var size: CGFloat = 84
+
+    var body: some View {
+        let u = size / 84
+        ZStack {
+            Capsule()
+                .strokeBorder(Ink.primary, lineWidth: 2 * u)
+                .frame(width: 56 * u, height: 20 * u)
+            Path { path in
+                for x in [36.0, 48.0] {
+                    path.move(to: CGPoint(x: x * u, y: 30 * u))
+                    path.addLine(to: CGPoint(x: x * u, y: 54 * u))
+                }
+            }
+            .stroke(Ink.guide, lineWidth: 1.5 * u)
+            Circle()
+                .fill(Ink.primary)
+                .frame(width: 12 * u, height: 12 * u)
+                .offset(x: on ? 0 : 14 * u)
+        }
+        .frame(width: size, height: size)
+        .animation(.smooth(duration: 0.35), value: on)
+        .accessibilityHidden(true)
+    }
+}
+
 /// Location off: the location arrow with a line through it.
 struct LocationOffPictogram: View {
     var size: CGFloat = 44

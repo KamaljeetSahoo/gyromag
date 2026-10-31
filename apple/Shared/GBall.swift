@@ -3,18 +3,22 @@ import SwiftUI
 
 /// The picture: a ring for 1 g, a dashed one for half, and the dot leaning the way the car
 /// pulls. Up is accelerating, down is braking, right is a right-hand bend. The dot is hollow
-/// while forward is still the mount's guess.
+/// while forward is still the mount's guess. A faint line through the middle stays level with
+/// the world, so the phone can be set square on its mount; it brightens when it is. Advanced
+/// adds the compass rose turning with the car and the drive's trace gathering under the dot.
 struct GBall: View {
     let g: CarG
     let peak: CarG
     let trail: [CGPoint]
     let found: Bool
-    var look: MeterLook = .dot
-    /// Every reading so far, for the Trace look.
+    var advanced = false
+    /// Every reading so far, for the trace.
     var trace: [CGPoint] = []
-    /// Unwrapped degrees, for the Compass and Route looks; nil before the car has moved.
+    /// Unwrapped degrees, for the rose; nil before the compass has spoken.
     var heading: Double?
-    var route: [PathPoint] = []
+    /// The phone's lean, degrees; nil when flat. Drawn only with `level`.
+    var roll: Double?
+    var level = true
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -28,11 +32,18 @@ struct GBall: View {
             let scale = r / Self.edge
             let dot = Self.clamped(lateral: g.lateral, longitudinal: g.longitudinal)
             ZStack {
-                // Under everything: the look's own picture.
-                switch look {
-                case .dot:
-                    EmptyView()
-                case .trace:
+                if level, let roll {
+                    let square = DriveEngine.offSquare(roll) < 0.7
+                    Path { path in
+                        path.move(to: CGPoint(x: r - scale * 1.24, y: r))
+                        path.addLine(to: CGPoint(x: r + scale * 1.24, y: r))
+                    }
+                    .stroke(square ? Ink.guide : Ink.hairline, lineWidth: square ? 1.5 : 1)
+                    .rotationEffect(.degrees(-roll))
+                    .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: roll)
+                    .animation(.smooth(duration: 0.3), value: square)
+                }
+                if advanced {
                     Canvas { context, _ in
                         let step = max(1, trace.count / 2500)
                         var index = 0
@@ -44,16 +55,11 @@ struct GBall: View {
                         }
                     }
                     .allowsHitTesting(false)
-                case .compass:
                     CompassRose()
                         .rotationEffect(.degrees(-(heading ?? 0)))
                         .animation(reduceMotion ? nil : .smooth(duration: 0.6), value: heading)
                         .opacity(heading == nil ? 0.35 : 1)
                         .animation(.smooth(duration: 0.4), value: heading == nil)
-                case .route:
-                    RouteDrawing(path: route, headingUp: heading ?? 0)
-                        .clipShape(.circle)
-                        .opacity(heading == nil ? 0.5 : 1)
                 }
                 Circle()
                     .stroke(Ink.stroke, lineWidth: 1.5)
@@ -70,7 +76,7 @@ struct GBall: View {
                     path.addLine(to: CGPoint(x: r + scale * 1.18, y: r))
                 }
                 .stroke(Ink.hairline, style: StrokeStyle(lineWidth: 1, dash: [2, 6]))
-                if look != .compass {
+                if !advanced {
                     Text("1 g")
                         .font(.caption2.weight(.medium))
                         .foregroundStyle(Ink.tertiary)
@@ -156,7 +162,6 @@ struct GTrace: View {
                 }
                 Canvas { context, _ in
                     let step = max(1, samples.count / 2500)
-                    // Small, the trace needs bolder dots to read at all.
                     let small = size < 100
                     let dot = small ? 2.2 : max(1.2, size / 110)
                     let ink = Ink.primary.opacity(small ? 0.7 : 0.28)
