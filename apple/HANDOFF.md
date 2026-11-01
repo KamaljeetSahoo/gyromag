@@ -45,6 +45,22 @@ arrives (hysteresis 2.5°). Technical details are gone from the UI; Advanced res
 figure; Settings ends with a quiet version line. Checked on the Simulator in both views, both
 orientations; the level's line and tap were checked by code only, since the Simulator never tilts.
 
+**First readings from the road (2026-11-01, early morning).** Four drives pulled off the phone
+with `devicectl device copy from … --domain-type appDataContainer --source Documents/Drives`. GPS,
+route and saving were sound (one fix a second, no gaps, mean accuracy about 1 m/s). The g readings
+and the fused speed were not: forward was never confirmed and the speed ran to 79 km/h where the
+GPS saw 57. The rides were made on a motorcycle with a pillion holding the phone in a hand, which
+the engine cannot read: replaying the learner over the saved samples showed the pull's direction
+in the phone's frame swinging through 60°, 150° and 180° between ten-second windows. Three changes
+followed. The learner sees a smoothed reading (`DriveEngine.learnTime`), needs 0.3 g·s to confirm
+and lapses below a coherence of 0.5, so a hand-held phone stays, and returns to, "Forward is a
+guess". While forward is a guess the fuser rides the GPS (`SpeedFuser.advance(trusted:)`: each fix
+taken as it is, half the GPS trend between fixes) and the launch and braking timers are held, so
+the first launch of a drive is learned from, not timed; the demo script gained a gentle drive-off
+and stop before its launch for the same reason. Twenty kit tests pass, two of them new (the fuser
+riding the GPS under a bogus pull; a hand-held stream keeping speed within 2 m/s of the GPS and
+timing nothing). A drive on a real mount is still the test that matters.
+
 **Decisions.** Launch straight into the meter (Measure's shape), not a Home screen. The result's
 three figures are on the main UI because they are the result, as a length is in Measure; the rest
 is under Technical details. No haptic lands during a drive. Portrait only for now.

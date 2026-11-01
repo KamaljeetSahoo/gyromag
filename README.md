@@ -34,13 +34,16 @@ swift test --package-path apple/Packages/GyromagKit
 - **Down** comes from Core Motion's gravity. **Forward** starts as the mount's guess (the back of
   an upright phone, or the top of a flat one) and is learned from the acceleration reading while
   the GPS speed climbs or falls, so every sign comes out right whichever way Core Motion's numbers
-  point. Until then the dot is hollow and the screen says so; Flip forward is one tap.
+  point. Until then the dot is hollow and the screen says so; Flip forward is one tap. A found
+  forward lapses when the readings stop agreeing, as they do for a phone held in a hand: the
+  engine assumes a phone fixed to the vehicle and says so when that is not what it sees.
 - **Speed** is GPS at one fix a second, carried between fixes by the accelerometer and pinned to
-  zero at rest, so 0–100 reads to a tenth. A speed with no fix behind it is dimmed and called a
-  guess.
+  zero at rest, so 0–100 reads to a tenth. While forward is still a guess the accelerometer is not
+  read as speed at all: the speed rides the GPS, run on between fixes along the GPS's own trend. A
+  speed with no fix behind it is dimmed and called a guess.
 - **Figures**: 0–50 and 0–100 km/h, 0–30 and 0–60 mph, ⅛ and ¼ mile with the trap speed, and
   100–0 km/h or 60–0 mph stopping distance, all interpolated between 50 Hz samples. A launch only
-  counts from a true standstill.
+  counts from a true standstill, and only once forward is found: drive off, stop, then launch.
 
 ## Two views
 

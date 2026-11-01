@@ -251,3 +251,61 @@ final class UnitsAndWordsTests: XCTestCase {
         }
     }
 }
+
+final class UnsureForwardTests: XCTestCase {
+    /// A pull along an unknown forward is not speed: the fuser rides the GPS instead, running on
+    /// along its trend between fixes.
+    func testFuserRidesTheGPSWhileForwardIsUnsure() {
+        var fuser = SpeedFuser()
+        var t = 0.0
+        var lastFix = -1.0
+        while t < 10 {
+            let gps = min(3 * t, 20)
+            if t - lastFix >= 1 {
+                fuser.fix(speed: gps, accuracy: 0.8, at: t, trusted: false)
+                lastFix = t
+            }
+            // A bogus 0.5 g pull, as a phone turned in the hand would give.
+            fuser.advance(longitudinalG: 0.5, horizontalG: 0.5, dt: 0.02, at: t, trusted: false)
+            t += 0.02
+        }
+        XCTAssertEqual(fuser.speed, 20, accuracy: 1.0)
+        XCTAssertFalse(fuser.atRest)
+        var trusted = SpeedFuser()
+        for i in 0..<500 { trusted.advance(longitudinalG: 0.5, horizontalG: 0.5, dt: 0.02, at: Double(i) * 0.02) }
+        XCTAssertGreaterThan(trusted.speed, 40, "trusted, the same pull would have run away")
+    }
+
+    /// A phone held in a hand on a bike: the pull's direction wanders, so forward is never found
+    /// and the speed stays with the GPS instead of running away.
+    func testHandHeldPhoneKeepsSpeedHonest() {
+        let engine = DriveEngine()
+        engine.start(at: 0)
+        var t = 0.0
+        var lastFix = -1.0
+        var gpsTop = 0.0
+        while t < 30 {
+            let v = t < 8 ? 3 * t : (t < 20 ? 24 : max(0, 24 - 4 * (t - 20)))
+            let a = t < 8 ? 3 / SpeedFuser.g : (t < 20 || v == 0 ? 0 : -4 / SpeedFuser.g)
+            if t - lastFix >= 1 {
+                engine.location(LocationFix(t: t, speed: v, accuracy: 0.8, latitude: 12.9, longitude: 77.6, course: 10))
+                lastFix = t
+                gpsTop = max(gpsTop, v)
+            }
+            // The pull of `a` g, pointing somewhere that turns at 1.2 rad/s in the road's plane.
+            let angle = t * 1.2
+            let reading = Convention.measured(Vec3(sin(angle), 0, cos(angle)) * a)
+            engine.motion(MotionSample(t: t, gravity: Vec3(0, -1, 0), userAcceleration: reading, rotationRate: .zero))
+            t += 0.02
+            if t > 19.9, t < 19.95 {
+                XCTAssertEqual(engine.reading.speed, 24, accuracy: 1.5, "cruising, the speed is the GPS's")
+            }
+        }
+        let drive = engine.stop()!
+        XCTAssertEqual(engine.reading.forward, .guess)
+        XCTAssertFalse(drive.stats.forwardConfirmed)
+        XCTAssertLessThan(drive.stats.topSpeed, gpsTop + 2, "the recorded top speed never ran far past the GPS")
+        XCTAssertTrue(drive.stats.marks.isEmpty, "no launch or stop was timed on a guessed forward")
+        XCTAssertTrue(engine.reading.atRest, "stopped at the end")
+    }
+}

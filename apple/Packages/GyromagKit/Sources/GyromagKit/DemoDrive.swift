@@ -18,8 +18,12 @@ public struct DemoDrive: Sendable {
         }
     }
 
-    /// Still, a hard pull to about 108 km/h, cruise, right bend, left bend, hard stop, still.
+    /// Still, a gentle drive-off and stop (forward is learned here), still, a hard pull to about
+    /// 108 km/h, cruise, right bend, left bend, hard stop, still.
     public static let script: [Leg] = [
+        Leg(2, lon: 0),
+        Leg(4, lon: 0.25),
+        Leg(4, lon: -0.25),
         Leg(3, lon: 0),
         Leg(9, lon: 0.35),
         Leg(5, lon: 0),

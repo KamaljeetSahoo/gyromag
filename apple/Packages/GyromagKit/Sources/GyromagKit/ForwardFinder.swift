@@ -3,7 +3,8 @@ import simd
 
 /// Learns which way is forward, in the phone's frame, from the acceleration reading while the
 /// GPS speed climbs (or falls: braking points the other way). Starts from the mount's guess and
-/// says so until enough clear acceleration has agreed.
+/// says so until enough clear acceleration has agreed. Says so again when the readings stop
+/// agreeing: a phone held in a hand has no one forward, and must not be read as if it had.
 public struct ForwardFinder: Equatable, Sendable {
     /// Forward in the reading's sense, a unit vector in the phone's frame.
     public private(set) var forward: Vec3
@@ -14,14 +15,16 @@ public struct ForwardFinder: Equatable, Sendable {
     private var sum = Vec3()
     private var weight: Double = 0
 
-    /// g·seconds of clear acceleration before forward counts as found: 0.1 g for 1.5 s.
-    public static let needed = 0.15
+    /// g·seconds of clear acceleration before forward counts as found: 0.15 g for 2 s.
+    public static let needed = 0.3
     /// Below this the GPS is not clearly speeding up or slowing down (m/s²).
     public static let minimumTrend = 0.6
     /// Below this the reading is vibration, not the car (g).
     public static let minimumReading = 0.06
     /// Agreement needed to confirm.
     public static let minimumCoherence = 0.7
+    /// Agreement below which a found forward is unsure again.
+    public static let lapseCoherence = 0.5
 
     public init(guess: Vec3) {
         forward = simd_length(guess) > 0 ? simd_normalize(guess) : Vec3(0, 0, 1)
@@ -42,9 +45,12 @@ public struct ForwardFinder: Equatable, Sendable {
             weight = 2
         }
         coherence = weight > 0 ? simd_length(sum) / weight : 0
-        if weight >= Self.needed, coherence >= Self.minimumCoherence {
+        guard weight >= Self.needed else { return }
+        if coherence >= Self.minimumCoherence {
             forward = simd_normalize(sum)
             confirmed = true
+        } else if coherence < Self.lapseCoherence {
+            confirmed = false
         }
     }
 

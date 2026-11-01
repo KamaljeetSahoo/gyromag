@@ -89,6 +89,9 @@ public final class DriveEngine: @unchecked Sendable {
 
     private var state = Reading()
     private var finder: ForwardFinder?
+    /// The reading the learner sees: the road's plane only, vibration smoothed out.
+    private var learnReading = Vec3()
+    private var learnPrimed = false
     private var display = Smoother(timeConstant: 0.08)
     private var steady = Smoother(timeConstant: 0.15)
     private var fuser = SpeedFuser()
@@ -117,6 +120,8 @@ public final class DriveEngine: @unchecked Sendable {
 
     /// Spinning faster than this is a hand, not a car (rad/s).
     public static let handSpin = 1.8
+    /// Time constant of the smoothing the forward learner sees (s).
+    public static let learnTime = 0.15
 
     public init() {}
 
@@ -142,14 +147,24 @@ public final class DriveEngine: @unchecked Sendable {
         if finder == nil {
             finder = ForwardFinder(guess: MountGuess.forward(gravity: s.gravity))
             bias = .zero
+            learnPrimed = false
         }
         guard var finder, let frame = CarFrame(gravity: s.gravity, forward: finder.forward) else { return }
 
+        // Vibration at 50 Hz would drown the car's pull in the learner's sum; smooth it first.
+        let horizontal = frame.horizontal(s.userAcceleration)
+        if learnPrimed {
+            learnReading += dt / (Self.learnTime + dt) * (horizontal - learnReading)
+        } else {
+            learnReading = horizontal
+            learnPrimed = true
+        }
         if !moving, s.t - trendAt < 1.5 {
-            finder.observe(horizontal: frame.horizontal(s.userAcceleration), speedTrend: trend, dt: dt)
+            finder.observe(horizontal: learnReading, speedTrend: trend, dt: dt)
         }
         self.finder = finder
         state.forward = finder.confirmed ? .found : .guess
+        let trusted = finder.confirmed
         // The frame may have turned with what was learned.
         let resolved = (CarFrame(gravity: s.gravity, forward: finder.forward) ?? frame).resolve(s.userAcceleration)
 
@@ -166,10 +181,20 @@ public final class DriveEngine: @unchecked Sendable {
         shown.longitudinal -= bias.longitudinal
         shown.lateral -= bias.lateral
 
-        fuser.advance(longitudinalG: g.longitudinal, horizontalG: g.horizontal, dt: dt, at: s.t)
+        // Until forward is known the pull cannot be read as speed: the GPS carries it alone.
+        fuser.advance(longitudinalG: g.longitudinal, horizontalG: g.horizontal, dt: dt, at: s.t, trusted: trusted)
         distance += fuser.speed * dt
-        launch.observe(t: s.t, speed: fuser.speed, distance: distance, atRest: fuser.atRest)
-        braking.observe(t: s.t, speed: fuser.speed, distance: distance, atRest: fuser.atRest)
+        if trusted {
+            launch.observe(t: s.t, speed: fuser.speed, distance: distance, atRest: fuser.atRest)
+            braking.observe(t: s.t, speed: fuser.speed, distance: distance, atRest: fuser.atRest)
+        } else {
+            // A time needs a speed worth the hundredth; the GPS alone is not. Wait for the next
+            // standstill after forward is found.
+            launch = LaunchTimer()
+            braking = BrakingTimer()
+            launchMarksSeen = 0
+            brakeMarksSeen = 0
+        }
 
         state.g = shown
         state.distance = distance - driveStartDistance
@@ -209,7 +234,7 @@ public final class DriveEngine: @unchecked Sendable {
             trendAt = f.t
         }
         lastFix = f
-        fuser.fix(speed: f.speed, accuracy: f.accuracy, at: f.t)
+        fuser.fix(speed: f.speed, accuracy: f.accuracy, at: f.t, trusted: finder?.confirmed ?? false)
         recorder?.fix(f)
         if let course = f.course, course >= 0, f.speed > 1.5 {
             if let compass {
