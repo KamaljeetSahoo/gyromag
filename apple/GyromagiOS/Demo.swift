@@ -21,6 +21,15 @@ enum Demo {
 
     static var isActive: Bool { screen != nil }
 
+    /// `-GyromagDemoQuiet YES` drops the Demo caption, for store screenshots.
+    static var quiet: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "GyromagDemoQuiet")
+        #else
+        false
+        #endif
+    }
+
     static var wantsDemoFeed: Bool {
         #if DEBUG
         UserDefaults.standard.bool(forKey: "GyromagDemoFeed")

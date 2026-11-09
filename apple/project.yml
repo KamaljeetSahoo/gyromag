@@ -51,8 +51,10 @@ targets:
         CFBundleDisplayName: Gyromag
         CFBundleShortVersionString: "1.0"
         CFBundleVersion: "1"
-        # Shown by iOS once, in the location alert. Kept short.
-        NSLocationWhenInUseUsageDescription: Shows your speed.
+        # Shown by iOS once, in the location alert. Says what the data is for and why it goes
+        # on with the phone locked; nothing leaves the phone.
+        NSLocationWhenInUseUsageDescription: Your speed and route come from GPS, and a drive keeps going while the phone is locked. Nothing leaves your iPhone.
+        ITSAppUsesNonExemptEncryption: false
         # A drive keeps going when the phone locks.
         UIBackgroundModes:
           - location

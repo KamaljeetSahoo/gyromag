@@ -63,6 +63,9 @@ final class AppModel {
     private var coachSince: Date = .distantPast
     private var landedAt: Date = .distantPast
     private var lastMarks: [Mark] = []
+    private var keptAt: Date = .distantPast
+    /// Seconds between keeps of a running drive. A dead battery loses this much at most.
+    static let keepEvery: TimeInterval = 5
     @ObservationIgnored private var units = Units()
 
     init() {
@@ -145,6 +148,7 @@ final class AppModel {
             }
         }
         if landed != nil, now.timeIntervalSince(landedAt) > 8 { landed = nil }
+        if r.recording, now.timeIntervalSince(keptAt) >= Self.keepEvery { keep(at: now) }
 
         // The level: one tap as the phone comes to sit square, none while a hand holds it, and
         // not again until it has clearly left square.
@@ -168,6 +172,15 @@ final class AppModel {
         case .landscapeRight: feed?.orient(.landscapeRight)
         default: break
         }
+    }
+
+    /// Keep the running drive as it stands, so a dead battery or a killed app loses seconds, not
+    /// the drive. The same file Stop will write.
+    private func keep(at now: Date) {
+        keptAt = now
+        guard let drive = engine.snapshot(date: now) else { return }
+        let store = store
+        Task.detached(priority: .utility) { try? store.save(drive) }
     }
 
     // MARK: - The person

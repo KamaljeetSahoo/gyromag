@@ -217,7 +217,7 @@ struct Figure: View {
                 }
             }
             .lineLimit(1)
-            .minimumScaleFactor(0.6)
+            .minimumScaleFactor(0.45)
             Text(title)
                 .font(.footnote)
                 .foregroundStyle(Ink.secondary)

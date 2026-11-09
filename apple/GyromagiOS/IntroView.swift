@@ -28,6 +28,11 @@ struct IntroView: View {
                         .riseIn(delay: 0.26)
                 }
                 .padding(.top, 28)
+                Text(Words.introSafety)
+                    .font(.footnote)
+                    .foregroundStyle(Ink.secondary)
+                    .padding(.top, 20)
+                    .riseIn(delay: 0.3)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 20)

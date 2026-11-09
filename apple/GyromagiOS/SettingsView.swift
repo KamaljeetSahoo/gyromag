@@ -141,6 +141,6 @@ struct SettingsView: View {
         let info = Bundle.main.infoDictionary ?? [:]
         let v = info["CFBundleShortVersionString"] as? String ?? "—"
         let b = info["CFBundleVersion"] as? String ?? "—"
-        return "Gyromag \(v) (\(b))" + (app.isDemo ? " · \(Words.demo)" : "")
+        return "\(Words.appName) \(v) (\(b))" + (app.isDemo ? " · \(Words.demo)" : "")
     }
 }

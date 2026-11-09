@@ -131,6 +131,9 @@ public struct Drive: Equatable, Codable, Identifiable, Sendable, Hashable {
 
 /// Gathers a drive while it runs: the trace at ten a second, the figures at full rate.
 public struct DriveRecorder: Equatable, Sendable {
+    /// Fixed from the first sample, so a drive kept while it runs and the drive kept at Stop
+    /// are one file.
+    public let id = UUID()
     public let startedAt: Double
     public let started: Date
     public private(set) var samples: [DriveSample] = []
@@ -191,6 +194,6 @@ public struct DriveRecorder: Equatable, Sendable {
     }
 
     public func finish(at ended: Date) -> Drive {
-        Drive(name: Drive.defaultName(for: started), started: started, ended: ended, samples: samples, stats: stats, path: path)
+        Drive(id: id, name: Drive.defaultName(for: started), started: started, ended: ended, samples: samples, stats: stats, path: path)
     }
 }

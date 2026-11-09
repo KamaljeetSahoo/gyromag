@@ -2,6 +2,9 @@ import Foundation
 
 /// Every line the screens say, in the person's words, seven words or fewer (a test counts).
 public enum Words {
+    /// The name people see. Changing it here and in project.yml renames the app.
+    public static let appName = "Gyromag"
+
     // Coaching, over the meter.
     public static let onMount = "Put it on the mount"
     public static let driveOff = "Drive off. Forward is found."
@@ -27,7 +30,8 @@ public enum Words {
 
     // Intro.
     public static let howTo = "How it works"
-    public static let introNote = "Three things. Gyromag does the rest."
+    public static let introNote = "Three things. \(appName) does the rest."
+    public static let introSafety = "Closed roads only. Mind the law."
     public static let introMount = "Put it on the mount"
     public static let introMountNote = "Screen to you, back to the road."
     public static let introDrive = "Drive off"
@@ -78,7 +82,7 @@ public enum Words {
         onMount, driveOff, findingForward, forwardFound, keepOnMount, lookingForGPS, speedNeedsLocation,
         allowInSettings, speedIsGuess, forwardIsGuess, startDrive, stop, flip, done, start, gotIt, delete,
         rename, share, howTo, introNote, introMount, introMountNote, introDrive, introDriveNote, introWatch,
-        introWatchNote, drives, noDrives, noDrivesNote, staysOnPhone, topSpeed, braking, notReached,
+        introWatchNote, introSafety, drives, noDrives, noDrivesNote, staysOnPhone, topSpeed, braking, notReached,
         forwardUnsure, forwardUnsureNote, speedUnsure, speedUnsureNote, deleteDrive, deleteNote, settings,
         units, haptics, hapticsWhat, deviceUses(.kilometresPerHour), noSensors, noSensorsNote, demo,
         view, viewWhat, clock, clockWhat, level, levelWhat, route, empty, headingUnknown,

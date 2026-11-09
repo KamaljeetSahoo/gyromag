@@ -120,7 +120,7 @@ struct LiveView: View {
                      advanced: prefs.advanced, trace: app.trace, heading: r.heading == nil ? nil : app.headingShown,
                      roll: r.roll, level: prefs.level)
             .overlay(alignment: .bottomTrailing) {
-                if app.isDemo {
+                if app.isDemo, !Demo.quiet {
                     Text(Words.demo)
                         .font(.caption.weight(.medium))
                         .foregroundStyle(Ink.tertiary)

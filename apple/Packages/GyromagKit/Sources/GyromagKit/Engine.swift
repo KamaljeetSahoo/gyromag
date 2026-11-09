@@ -296,6 +296,12 @@ public final class DriveEngine: @unchecked Sendable {
         state.elapsed = 0
     }
 
+    /// The drive so far, still running, for keeping as it goes. Nil when none is running.
+    public func snapshot(date: Date = Date()) -> Drive? {
+        lock.lock(); defer { lock.unlock() }
+        return recorder?.finish(at: date)
+    }
+
     /// Stop, and hand over what was kept. Nil when no drive was running.
     public func stop(date: Date = Date()) -> Drive? {
         lock.lock(); defer { lock.unlock() }

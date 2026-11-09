@@ -66,3 +66,22 @@ by a launch argument: `-GyromagDemo live|driving|result|drives|settings|intro|no
 with `-GyromagView standard|advanced`, `-GyromagClock YES|NO`, `-GyromagLevel YES|NO`,
 `-GyromagTiles speed,acceleration,gForce,clock`, `-GyromagUnits device|kilometres|miles`,
 `-GyromagHaptics on|off`, `-GyromagIntroSeen NO`.
+
+## Release
+
+Everything the store asks for lives in the repo: `PRIVACY.md` (the policy, link to it from the
+listing), `store/Listing.md` (name, subtitle, description, keywords, review notes) and
+`store/screenshots/` (six 6.9" shots from the iPhone 17 Pro Max Simulator). Nothing is tracked
+or collected, and `apple/GyromagiOS/PrivacyInfo.xcprivacy` says so.
+
+To rename the app, change `Words.appName` and `CFBundleDisplayName` in `apple/project.yml`, then
+regenerate. The store name must be unique across the store; the usual way round a taken word is
+"Name: G-Force Meter" in the listing with the short word kept on the phone.
+
+An archive for the store:
+
+    xcodebuild -project apple/Gyromag.xcodeproj -scheme GyromagiOS -configuration Release \
+      -destination 'generic/platform=iOS' -archivePath apple/build/Gyromag.xcarchive \
+      -allowProvisioningUpdates archive
+
+Then Xcode › Window › Organizer › Distribute App, once the app record exists in App Store Connect.

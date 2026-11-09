@@ -61,6 +61,20 @@ and stop before its launch for the same reason. Twenty kit tests pass, two of th
 riding the GPS under a bogus pull; a hand-held stream keeping speed within 2 m/s of the GPS and
 timing nothing). A drive on a real mount is still the test that matters.
 
+**Towards the store (2026-11-10).** A drive is kept while it runs (`AppModel.keep`, every five
+seconds, the recorder's one `id` so Stop writes the same file): proven on the Simulator by killing
+the app ten seconds into the demo drive and finding the file, 101 samples, listed on relaunch. The
+intro ends with "Closed roads only. Mind the law." The name people see is `Words.appName` and
+`CFBundleDisplayName` in project.yml, two lines to change. The location string says what the
+data is for and why it goes on with the phone locked; `PrivacyInfo.xcprivacy` declares no
+tracking, no collected data, and the UserDefaults and system-uptime reasons; export compliance is
+declared in the build. `PRIVACY.md` is the policy, `store/Listing.md` the listing text, and
+`store/screenshots/` six 6.9" shots from the iPhone 17 Pro Max Simulator with `-GyromagDemoQuiet
+YES` hiding the Demo caption. Large type (Accessibility L) checked on every screen; the figures
+shrink to 0.45 so the clock tile fits. VoiceOver was checked by code only: pictograms hidden,
+the ring an element with label and value, tiles labelled. Still not done: a drive on a real
+mount, and the App Store Connect record itself, which needs the owner's account and the name.
+
 **Decisions.** Launch straight into the meter (Measure's shape), not a Home screen. The result's
 three figures are on the main UI because they are the result, as a length is in Measure; the rest
 is under Technical details. No haptic lands during a drive. Portrait only for now.
