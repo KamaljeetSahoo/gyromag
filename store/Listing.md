@@ -1,11 +1,11 @@
 # App Store listing
 
-Everything App Store Connect asks for, ready to paste. Replace NAME once the name is chosen (the
-store name must be unique across the store; "NAME: G-Force Meter" is the usual way round a
-one-word name that is taken, with the short word kept as the name on the phone).
+Everything App Store Connect asks for, ready to paste. The name on the phone is Pull. The store
+name must be unique across the store, so if "Pull" alone is refused when the record is created,
+use "Pull: G-Force Meter"; the phone still shows Pull.
 
 ## Name
-NAME
+Pull
 
 ## Subtitle (30 characters)
 G-force meter for your car
@@ -38,7 +38,7 @@ quarter mile and braking, all on the phone, nothing uploaded.
 A g-force meter for your car.
 
 Put your iPhone on its MagSafe mount, drive off, and watch the dot lean the way the car pulls.
-NAME finds which way is forward on its own.
+Pull finds which way is forward on its own.
 
 Start a drive and it keeps the figures: 0–50 and 0–100 km/h (0–30 and 0–60 mph), the eighth and
 quarter mile with the speed through the trap, the 100–0 stopping distance, the hardest pull and
