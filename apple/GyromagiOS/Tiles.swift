@@ -9,16 +9,13 @@ struct TileGrid: View {
 
     private var tiles: [Tile?] { Tile.parse(raw.isEmpty ? nil : raw) }
 
-    private func binding(_ slot: Int) -> Binding<Tile?> {
-        Binding(
-            get: { tiles[slot] },
-            set: { tile in
-                var now = tiles
-                now[slot] = tile
-                raw = Tile.encode(now)
-                changes += 1
-            }
-        )
+    /// Put `tile` (or nothing) in a slot. Reads the kept value fresh, so two quick picks both land.
+    private func set(_ tile: Tile?, in slot: Int) {
+        var now = Tile.parse(raw.isEmpty ? nil : raw)
+        guard now[slot] != tile else { return }
+        now[slot] = tile
+        raw = Tile.encode(now)
+        changes += 1
     }
 
     var body: some View {
@@ -36,18 +33,18 @@ struct TileGrid: View {
     }
 
     private func slot(_ index: Int) -> some View {
-        Menu {
-            Picker(Words.view, selection: binding(index)) {
-                ForEach(Tile.allCases, id: \.self) { tile in
-                    Text(tile.title).tag(Optional(tile))
-                }
-                Text(Words.empty).tag(Tile?.none)
+        // Plain menu items, not a Picker: a Picker inside a Menu lost its picks on a real phone.
+        let current = tiles[index]
+        return Menu {
+            ForEach(Tile.allCases, id: \.self) { tile in
+                Toggle(tile.title, isOn: Binding(get: { current == tile }, set: { on in if on { set(tile, in: index) } }))
             }
+            Divider()
+            Toggle(Words.empty, isOn: Binding(get: { current == nil }, set: { on in if on { set(nil, in: index) } }))
         } label: {
-            TileFace(tile: tiles[index])
+            TileFace(tile: current)
                 .contentShape(.rect(cornerRadius: 16))
         }
-        .menuStyle(.button)
         .buttonStyle(.plain)
         .accessibilityLabel(Text(tiles[index]?.title ?? Words.empty))
         .accessibilityHint(Text("Picks what this tile shows"))

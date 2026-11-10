@@ -75,6 +75,11 @@ shrink to 0.45 so the clock tile fits. VoiceOver was checked by code only: picto
 the ring an element with label and value, tiles labelled. Still not done: a drive on a real
 mount, and the App Store Connect record itself, which needs the owner's account and the name.
 
+**The tile menu on a real phone (2026-11-11).** On the owner's iPhone 16 Pro Max (iOS 26.7.2)
+a pick in a tile's menu did nothing, while the same build on the iOS 26.4 Simulator took it. The
+menu was a `Picker` inside a `Menu` bound to an optional; it is now one `Toggle` per choice and
+one for Empty, each setting the slot from the kept string read fresh. Same look, same checkmark.
+
 **Decisions.** Launch straight into the meter (Measure's shape), not a Home screen. The result's
 three figures are on the main UI because they are the result, as a length is in Measure; the rest
 is under Technical details. No haptic lands during a drive. Portrait only for now.
