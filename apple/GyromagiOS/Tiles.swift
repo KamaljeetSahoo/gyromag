@@ -12,10 +12,12 @@ struct TileGrid: View {
     /// Put `tile` (or nothing) in a slot. Reads the kept value fresh, so two quick picks both land.
     private func set(_ tile: Tile?, in slot: Int) {
         var now = Tile.parse(raw.isEmpty ? nil : raw)
+        TileLog.note("pick slot \(slot): \(tile?.rawValue ?? "empty") (was \(now[slot]?.rawValue ?? "empty"))")
         guard now[slot] != tile else { return }
         now[slot] = tile
         raw = Tile.encode(now)
         changes += 1
+        TileLog.note("kept \(raw)")
     }
 
     var body: some View {
@@ -32,22 +34,59 @@ struct TileGrid: View {
         .sensoryFeedback(Feel.choice, trigger: changes)
     }
 
+    /// The live tile underneath, and over it a still, invisible button that opens the menu. The
+    /// tile redraws many times a second with the readings; the menu's own button never does, so
+    /// an open menu is never rebuilt under the finger (on a real phone that lost every pick).
     private func slot(_ index: Int) -> some View {
-        // Plain menu items, not a Picker: a Picker inside a Menu lost its picks on a real phone.
         let current = tiles[index]
-        return Menu {
+        return TileFace(tile: current)
+            .accessibilityHidden(true)
+            .overlay {
+                // Equatable on the choice alone: the readings redraw the grid many times a
+                // second, and an open menu rebuilt under the finger drops the pick.
+                TileMenu(current: current) { set($0, in: index) }
+                    .equatable()
+            }
+    }
+}
+
+/// The menu for one tile: every choice, the current one ticked, Empty last. It depends on
+/// nothing but the current choice, so it stays still while the readings move.
+struct TileMenu: View, Equatable {
+    let current: Tile?
+    let pick: (Tile?) -> Void
+
+    static func == (a: TileMenu, b: TileMenu) -> Bool { a.current == b.current }
+
+    var body: some View {
+        Menu {
             ForEach(Tile.allCases, id: \.self) { tile in
-                Toggle(tile.title, isOn: Binding(get: { current == tile }, set: { on in if on { set(tile, in: index) } }))
+                Button { pick(tile) } label: {
+                    if tile == current { Label(tile.title, systemImage: "checkmark") } else { Text(tile.title) }
+                }
             }
             Divider()
-            Toggle(Words.empty, isOn: Binding(get: { current == nil }, set: { on in if on { set(nil, in: index) } }))
+            Button { pick(nil) } label: {
+                if current == nil { Label(Words.empty, systemImage: "checkmark") } else { Text(Words.empty) }
+            }
         } label: {
-            TileFace(tile: current)
+            Color.clear
                 .contentShape(.rect(cornerRadius: 16))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text(tiles[index]?.title ?? Words.empty))
+        .simultaneousGesture(TapGesture().onEnded { TileLog.note("menu opened on \(current?.rawValue ?? "empty")") })
+        .accessibilityLabel(Text(current?.title ?? Words.empty))
         .accessibilityHint(Text("Picks what this tile shows"))
+    }
+}
+
+/// What the tile menus did, printed in debug builds so a phone's console can show it.
+enum TileLog {
+    static func note(_ line: String) {
+        #if DEBUG
+        print("[tiles] \(line)")
+        fflush(stdout)
+        #endif
     }
 }
 

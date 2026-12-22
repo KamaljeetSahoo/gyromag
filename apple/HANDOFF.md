@@ -76,9 +76,15 @@ the ring an element with label and value, tiles labelled. Still not done: a driv
 mount, and the App Store Connect record itself, which needs the owner's account and the name.
 
 **The tile menu on a real phone (2026-11-11).** On the owner's iPhone 16 Pro Max (iOS 26.7.2)
-a pick in a tile's menu did nothing, while the same build on the iOS 26.4 Simulator took it. The
-menu was a `Picker` inside a `Menu` bound to an optional; it is now one `Toggle` per choice and
-one for Empty, each setting the slot from the kept string read fresh. Same look, same checkmark.
+a pick in a tile's menu did nothing, while the same build on the iOS 26.4 Simulator took it.
+Swapping the `Picker` for toggles did not help. The cause, reproduced on the iOS 27 Simulator
+(iPhone 18 Pro, Xcode 27.2): the live readings redraw the grid many times a second, and an open
+`Menu` rebuilt under the finger drops the pick, while the menus in Settings, which sit on nothing
+live, work. Now each tile is its live face with a `TileMenu` laid over it: a clear button and
+plain `Button` items, made `Equatable` on the current choice alone and drawn with `.equatable()`,
+so the open menu is never rebuilt. Picks on two tiles landed and were kept. Debug builds print
+`[tiles]` lines for each pick, readable from a phone with `devicectl device process launch
+--console`.
 
 **Decisions.** Launch straight into the meter (Measure's shape), not a Home screen. The result's
 three figures are on the main UI because they are the result, as a length is in Measure; the rest
