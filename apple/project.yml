@@ -47,8 +47,8 @@ targets:
     info:
       path: GyromagiOS/Info.plist
       properties:
-        CFBundleName: Pull
-        CFBundleDisplayName: Pull
+        CFBundleName: Lean
+        CFBundleDisplayName: Lean
         CFBundleShortVersionString: "1.0"
         CFBundleVersion: "1"
         # Shown by iOS once, in the location alert. Says what the data is for and why it goes
@@ -65,7 +65,7 @@ targets:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-        # Drives show up in the Files app (On My iPhone › Pull): nothing leaves the phone
+        # Drives show up in the Files app (On My iPhone › Lean): nothing leaves the phone
         # unless the person copies it out.
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true

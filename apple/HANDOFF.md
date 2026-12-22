@@ -86,6 +86,11 @@ so the open menu is never rebuilt. Picks on two tiles landed and were kept. Debu
 `[tiles]` lines for each pick, readable from a phone with `devicectl device process launch
 --console`.
 
+**The name (2026-12-23).** Gyromag became Pull, then Lean: the App Store had two apps called
+PULL and a driving g-force app called "Pull: Acceleration Tracker". "Lean" alone was free on five
+stores; the listing uses "Lean: G-Force Meter" to stand apart from two tilt meters that start
+with the word. Code, package, bundle id and launch arguments keep the Gyromag name.
+
 **Decisions.** Launch straight into the meter (Measure's shape), not a Home screen. The result's
 three figures are on the main UI because they are the result, as a length is in Measure; the rest
 is under Technical details. No haptic lands during a drive. Portrait only for now.

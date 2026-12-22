@@ -1,11 +1,14 @@
 # App Store listing
 
-Everything App Store Connect asks for, ready to paste. The name on the phone is Pull. The store
-name must be unique across the store, so if "Pull" alone is refused when the record is created,
-use "Pull: G-Force Meter"; the phone still shows Pull.
+Everything App Store Connect asks for, ready to paste. The name on the phone is Lean. The store
+name must be unique across the store. "Lean" alone was free on the US, UK, Indian, German and
+Australian stores on 2026-12-23, but two tilt meters already start with the word ("Lean Angle:
+Moto Tilt Meter", "Lean: Inclinometer"), so the store name is "Lean: G-Force Meter", which no
+app had. The phone still shows Lean. ("Pull" was given up: two apps are called PULL, and "Pull:
+Acceleration Tracker" is a driving g-force app.)
 
 ## Name
-Pull
+Lean: G-Force Meter
 
 ## Subtitle (30 characters)
 G-force meter for your car
@@ -38,7 +41,7 @@ quarter mile and braking, all on the phone, nothing uploaded.
 A g-force meter for your car.
 
 Put your iPhone on its MagSafe mount, drive off, and watch the dot lean the way the car pulls.
-Pull finds which way is forward on its own.
+Lean finds which way is forward on its own.
 
 Start a drive and it keeps the figures: 0–50 and 0–100 km/h (0–30 and 0–60 mph), the eighth and
 quarter mile with the speed through the trap, the 100–0 stopping distance, the hardest pull and

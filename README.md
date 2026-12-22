@@ -1,8 +1,8 @@
-# Pull
+# Lean
 
 A g-force meter for an iPhone on a car's MagSafe mount. Open it and the dot leans the way the
 car pulls; the speed sits under it; one button keeps a drive. Nothing is uploaded: drives are
-JSON files in the app's Documents folder (On My iPhone › Pull › Drives), and a drive can be
+JSON files in the app's Documents folder (On My iPhone › Lean › Drives), and a drive can be
 shared as CSV.
 
 ```

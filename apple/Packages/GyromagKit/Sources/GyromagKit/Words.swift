@@ -3,7 +3,7 @@ import Foundation
 /// Every line the screens say, in the person's words, seven words or fewer (a test counts).
 public enum Words {
     /// The name people see. Changing it here and in project.yml renames the app.
-    public static let appName = "Pull"
+    public static let appName = "Lean"
 
     // Coaching, over the meter.
     public static let onMount = "Put it on the mount"
