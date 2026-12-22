@@ -10,6 +10,10 @@ Acceleration Tracker" is a driving g-force app.)
 ## Name
 Lean: G-Force Meter
 
+The App Store Connect record exists (created 2026-12-23): Apple ID 6850871943, SKU lean-1,
+primary language English (U.S.), bundle ID com.kamaljeetsahoo.gyromag.ios registered as an
+explicit App ID named Lean.
+
 ## Subtitle (30 characters)
 G-force meter for your car
 
