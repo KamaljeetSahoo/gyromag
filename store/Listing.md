@@ -66,10 +66,18 @@ For closed roads and private land. Mind the law where you drive.
 First release.
 
 ## Review notes
-The app reads the phone's motion sensors and GPS. On the Simulator, and on a phone launched with
-`-GyromagDemoFeed YES`, it runs a scripted drive labelled Demo, so every screen can be seen
-without a car. Location is When In Use; the location background mode keeps a drive going while
-the phone is locked on its mount. Nothing is sent anywhere.
+Lean is a g-force meter for a phone on a car mount. It reads the motion sensors and GPS on the
+device; nothing is sent anywhere and there is no account.
+
+At a desk: allow location, and the meter shows the live dot, which leans as you tilt or move
+the phone, and a speed of 0. "Start drive" records; Stop opens the result and the drive is kept
+in the list (the button at top left). Settings (the gear, top right) switches to the Advanced view, whose tiles can
+be changed by tapping one.
+
+The timed figures (0-100 km/h, quarter mile, braking) need a moving vehicle: Lean first learns
+which way is forward from GPS while the car speeds up, and only then times anything. Location
+is When In Use; the location background mode keeps a drive going while the phone is locked on
+its mount.
 
 ## Screenshots
 `store/screenshots/` holds six 6.9" shots (1320 × 2868) from the iPhone 17 Pro Max Simulator:
