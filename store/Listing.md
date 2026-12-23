@@ -19,10 +19,10 @@ Primary: Utilities. Secondary: Sports.
 4+. No objectionable content. (The safe-use line is on the first screen.)
 
 ## Privacy policy URL
-https://github.com/KamaljeetSahoo/gyromag/blob/master/PRIVACY.md
+https://github.com/KamaljeetSahoo/lean/blob/master/PRIVACY.md
 
 ## Support URL
-https://github.com/KamaljeetSahoo/gyromag/blob/master/SUPPORT.md
+https://github.com/KamaljeetSahoo/lean/blob/master/SUPPORT.md
 
 ## App privacy (the questionnaire)
 Data not collected. Location and motion are read on the device and never leave it; there is no
