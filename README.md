@@ -1,5 +1,7 @@
 # Lean
 
+[![Tests](https://github.com/KamaljeetSahoo/gyromag/actions/workflows/tests.yml/badge.svg)](https://github.com/KamaljeetSahoo/gyromag/actions/workflows/tests.yml)
+
 A g-force meter for an iPhone on a car mount. The dot leans the way the car pulls, the speed sits
 under it, and one button keeps a drive with its 0–100, quarter mile and braking figures. It works
 offline, and nothing leaves the phone.
@@ -9,8 +11,6 @@ offline, and nothing leaves the phone.
   <img src="store/screenshots/2-advanced.png" width="200" alt="The Advanced view in a bend">
   <img src="store/screenshots/3-result.png" width="200" alt="A drive's result">
 </p>
-
-[![Tests](https://github.com/KamaljeetSahoo/gyromag/actions/workflows/tests.yml/badge.svg)](https://github.com/KamaljeetSahoo/gyromag/actions/workflows/tests.yml)
 
 ## What it does
 
