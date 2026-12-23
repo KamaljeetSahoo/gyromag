@@ -1,18 +1,13 @@
 # App Store listing
 
-Everything App Store Connect asks for, ready to paste. The name on the phone is Lean. The store
-name must be unique across the store. "Lean" alone was free on the US, UK, Indian, German and
-Australian stores on 2026-12-23, but two tilt meters already start with the word ("Lean Angle:
-Moto Tilt Meter", "Lean: Inclinometer"), so the store name is "Lean: G-Force Meter", which no
-app had. The phone still shows Lean. ("Pull" was given up: two apps are called PULL, and "Pull:
-Acceleration Tracker" is a driving g-force app.)
+What App Store Connect asks for, ready to paste. The phone shows "Lean"; the store name is
+"Lean: G-Force Meter".
 
 ## Name
 Lean: G-Force Meter
 
-The App Store Connect record exists (created 2026-12-23): Apple ID 6850871943, SKU lean-1,
-primary language English (U.S.), bundle ID com.kamaljeetsahoo.gyromag.ios registered as an
-explicit App ID named Lean.
+Apple ID 6850871943, SKU lean-1, primary language English (U.S.), bundle ID
+com.kamaljeetsahoo.gyromag.ios.
 
 ## Subtitle (30 characters)
 G-force meter for your car
@@ -28,8 +23,6 @@ https://github.com/KamaljeetSahoo/gyromag/blob/master/PRIVACY.md
 
 ## Support URL
 https://github.com/KamaljeetSahoo/gyromag/blob/master/SUPPORT.md
-
-(The repo was made public on 2026-12-23 so Apple can open both.)
 
 ## App privacy (the questionnaire)
 Data not collected. Location and motion are read on the device and never leave it; there is no
@@ -84,5 +77,5 @@ is When In Use; the location background mode keeps a drive going while the phone
 its mount.
 
 ## Screenshots
-`store/screenshots/` holds six 6.9" shots (1320 × 2868) from the iPhone 17 Pro Max Simulator:
-the meter mid-launch, the Advanced view in a bend, a result, the drives list, Settings, the intro.
+[screenshots/](screenshots) holds six 6.9" shots (1320 × 2868): the meter mid-launch, the
+Advanced view in a bend, a result, the drives list, Settings, the intro.

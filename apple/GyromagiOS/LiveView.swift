@@ -15,7 +15,6 @@ struct LiveView: View {
     private var wide: Bool { verticalSizeClass == .compact }
 
     var body: some View {
-        let r = app.reading
         Group {
             if wide {
                 HStack(spacing: 24) {
