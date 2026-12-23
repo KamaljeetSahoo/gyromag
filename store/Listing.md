@@ -25,7 +25,11 @@ Primary: Utilities. Secondary: Sports.
 
 ## Privacy policy URL
 https://github.com/KamaljeetSahoo/gyromag/blob/master/PRIVACY.md
-(Or the same file on GitHub Pages. The policy is in the repo as PRIVACY.md.)
+
+## Support URL
+https://github.com/KamaljeetSahoo/gyromag/blob/master/SUPPORT.md
+
+(The repo was made public on 2026-12-23 so Apple can open both.)
 
 ## App privacy (the questionnaire)
 Data not collected. Location and motion are read on the device and never leave it; there is no
