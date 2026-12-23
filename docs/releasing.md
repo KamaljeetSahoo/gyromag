@@ -40,6 +40,9 @@ xcrun simctl launch booted com.kamaljeetsahoo.gyromag.ios -GyromagIntroSeen YES 
 xcrun simctl io booted screenshot store/screenshots/1-meter.png
 ```
 
+App Store Connect takes the 6.3" size (1206 × 2622) for iPhone and scales it for the others.
+The 6.9" shots have the same shape, so `sips -z 2622 1206` makes the 6.3" set from them.
+
 ## The name
 
 The name on the phone is `Words.appName` and `CFBundleDisplayName` in `apple/project.yml`. The

@@ -78,4 +78,6 @@ its mount.
 
 ## Screenshots
 [screenshots/](screenshots) holds six 6.9" shots (1320 × 2868): the meter mid-launch, the
-Advanced view in a bend, a result, the drives list, Settings, the intro.
+Advanced view in a bend, a result, the drives list, Settings, the intro. App Store Connect asks
+for the 6.3" size; [screenshots/6.3/](screenshots/6.3) holds the same six at 1206 × 2622, which
+are the ones uploaded.
